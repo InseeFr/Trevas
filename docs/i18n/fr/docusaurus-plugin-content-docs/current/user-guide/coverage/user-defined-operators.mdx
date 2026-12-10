@@ -9,15 +9,15 @@ custom_edit_url: null
 Les opérateurs définis par l'utilisateur (UDO) permettent de nommer et réutiliser une expression VTL sous un identifiant d'opérateur personnalisé.
 Trevas prend en charge la syntaxe VTL 2.1 `define operator` pour les signatures **scalaires** et **dataset** (prise en charge partielle — voir [limitations](#limitations) ci-dessous).
 
-| Capacité | In-memory | Spark |
-| -------- | :-------: | :---: |
-| `define operator` | :heavy_check_mark: | :heavy_check_mark: |
+| Capacité                                                     |     In-memory      |       Spark        |
+| ------------------------------------------------------------ | :----------------: | :----------------: |
+| `define operator`                                            | :heavy_check_mark: | :heavy_check_mark: |
 | Corps scalaire (`integer`, `number`, `string`, `boolean`, …) | :heavy_check_mark: | :heavy_check_mark: |
-| Paramètre et/ou retour `dataset` opaque | :heavy_check_mark: | :heavy_check_mark: |
-| `default` sur les paramètres, `_` à l'appel | :heavy_check_mark: | :heavy_check_mark: |
-| Variables libres du script (après réordonnancement DAG) | :heavy_check_mark: | :heavy_check_mark: |
-| Appels UDO imbriqués | :heavy_check_mark: | :heavy_check_mark: |
-| Contrôle `dataset { … }` structuré | :heavy_check_mark: | :heavy_check_mark: |
+| Paramètre et/ou retour `dataset` opaque                      | :heavy_check_mark: | :heavy_check_mark: |
+| `default` sur les paramètres, `_` à l'appel                  | :heavy_check_mark: | :heavy_check_mark: |
+| Variables libres du script (après réordonnancement DAG)      | :heavy_check_mark: | :heavy_check_mark: |
+| Appels UDO imbriqués                                         | :heavy_check_mark: | :heavy_check_mark: |
+| Contrôle `dataset { … }` structuré                           | :heavy_check_mark: | :heavy_check_mark: |
 
 Sur Spark, le corps d'un UDO suit le même chemin que du VTL inline via le processing engine.
 Si le corps n'utilise que des opérateurs déjà supportés sur Spark (`filter`, `calc`, `union`, …), le UDO fonctionne sans configuration supplémentaire.

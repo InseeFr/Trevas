@@ -28,22 +28,22 @@ Downstream code never references `org.antlr.v4` at runtime on the Trevas side; i
 
 ## Module `vtl-antlr`
 
-| Item | Value |
-|------|--------|
-| Artifact | `fr.insee.trevas:vtl-antlr` |
-| Role | Shaded, relocated ANTLR 4 runtime |
-| JPMS module | `fr.insee.vtl.antlr` |
+| Item        | Value                             |
+| ----------- | --------------------------------- |
+| Artifact    | `fr.insee.trevas:vtl-antlr`       |
+| Role        | Shaded, relocated ANTLR 4 runtime |
+| JPMS module | `fr.insee.vtl.antlr`              |
 
 Shading runs in the **`compile`** phase (this module has no Java sources) so the modular shaded JAR exists **before** `vtl-parser` compiles in the same reactor `compile` pass. The plain `org.antlr` dependency is marked `optional` so it is not leaked transitively to consumers.
 
 ## Module `vtl-parser`
 
-| Item | Value |
-|------|--------|
-| Artifact | `fr.insee.trevas:vtl-parser` |
-| Role | ANTLR-generated lexer/parser/visitor from the [VTL 2.1 grammar](https://github.com/InseeFr/Trevas/tree/master/vtl-parser/src/main/antlr4/fr/insee/vtl/parser) |
-| Depends on | `vtl-antlr` |
-| JPMS module | `fr.insee.vtl.parser` (`requires transitive fr.insee.vtl.antlr`) |
+| Item        | Value                                                                                                                                                         |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Artifact    | `fr.insee.trevas:vtl-parser`                                                                                                                                  |
+| Role        | ANTLR-generated lexer/parser/visitor from the [VTL 2.1 grammar](https://github.com/InseeFr/Trevas/tree/master/vtl-parser/src/main/antlr4/fr/insee/vtl/parser) |
+| Depends on  | `vtl-antlr`                                                                                                                                                   |
+| JPMS module | `fr.insee.vtl.parser` (`requires transitive fr.insee.vtl.antlr`)                                                                                              |
 
 Build steps inside `vtl-parser`:
 
@@ -88,7 +88,7 @@ When you need to refresh parser artifacts before working on downstream modules:
 mvn install -pl vtl-antlr,vtl-parser -am -DskipTests
 ```
 
-Always include **`-am`** (*also make*) or list **`vtl-antlr` explicitly**. Building with `-pl vtl-parser` alone does **not** compile the sibling `vtl-antlr` module; Maven will look for `fr.insee.trevas:vtl-antlr` in `~/.m2` or remote repositories. That works on a developer machine after a full install, but fails on a clean CI runner.
+Always include **`-am`** (_also make_) or list **`vtl-antlr` explicitly**. Building with `-pl vtl-parser` alone does **not** compile the sibling `vtl-antlr` module; Maven will look for `fr.insee.trevas:vtl-antlr` in `~/.m2` or remote repositories. That works on a developer machine after a full install, but fails on a clean CI runner.
 
 ### Continuous integration
 

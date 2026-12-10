@@ -9,15 +9,15 @@ custom_edit_url: null
 User-defined operators (UDO) let you name and reuse a VTL expression under a custom operator id.
 Trevas supports the VTL 2.1 `define operator` syntax for **scalar** and **dataset** signatures (partial support — see [limitations](#limitations) below).
 
-| Capability | In-memory | Spark |
-| ---------- | :-------: | :---: |
-| `define operator` | :heavy_check_mark: | :heavy_check_mark: |
+| Capability                                                |     In-memory      |       Spark        |
+| --------------------------------------------------------- | :----------------: | :----------------: |
+| `define operator`                                         | :heavy_check_mark: | :heavy_check_mark: |
 | Scalar body (`integer`, `number`, `string`, `boolean`, …) | :heavy_check_mark: | :heavy_check_mark: |
-| Opaque `dataset` parameter and/or return | :heavy_check_mark: | :heavy_check_mark: |
-| `default` on parameters, `_` at call site | :heavy_check_mark: | :heavy_check_mark: |
-| Free variables from the script (after DAG reorder) | :heavy_check_mark: | :heavy_check_mark: |
-| Nested UDO calls | :heavy_check_mark: | :heavy_check_mark: |
-| Structured `dataset {…}` enforcement | :heavy_check_mark: | :heavy_check_mark: |
+| Opaque `dataset` parameter and/or return                  | :heavy_check_mark: | :heavy_check_mark: |
+| `default` on parameters, `_` at call site                 | :heavy_check_mark: | :heavy_check_mark: |
+| Free variables from the script (after DAG reorder)        | :heavy_check_mark: | :heavy_check_mark: |
+| Nested UDO calls                                          | :heavy_check_mark: | :heavy_check_mark: |
+| Structured `dataset {…}` enforcement                      | :heavy_check_mark: | :heavy_check_mark: |
 
 Spark runs the same path as inline VTL: the UDO body is evaluated through the processing engine.
 If the body uses operators supported on Spark (for example `filter`, `calc`, `union`), the UDO works on Spark without extra configuration.
