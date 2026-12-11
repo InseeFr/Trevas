@@ -118,4 +118,27 @@ class SetOperatorsTest {
             Map.of("Id_1", "2012", "Id_2", "B", "Id_3", "Total", "Id_4", "Total", "Me_1", 1L),
             Map.of("Id_1", "2012", "Id_2", "F", "Id_3", "Total", "Id_4", "Total", "Me_1", 3L));
   }
+  @Test
+  void testSymDiffExclusiveSides() throws ScriptException {
+    InMemoryDataset ds1 =
+        ds(
+            List.of(
+                Map.of("Id_1", "2012", "Id_2", "B", "Id_3", "Total", "Id_4", "Total", "Me_1", 1L),
+                Map.of("Id_1", "2012", "Id_2", "G", "Id_3", "Total", "Id_4", "Total", "Me_1", 2L)));
+    InMemoryDataset ds2 =
+        ds(
+            List.of(
+                Map.of("Id_1", "2012", "Id_2", "G", "Id_3", "Total", "Id_4", "Total", "Me_1", 2L),
+                Map.of("Id_1", "2012", "Id_2", "M", "Id_3", "Total", "Id_4", "Total", "Me_1", 40L)));
+    ScriptContext context = engine.getContext();
+    context.getBindings(ScriptContext.ENGINE_SCOPE).put("DS_1", ds1);
+    context.getBindings(ScriptContext.ENGINE_SCOPE).put("DS_2", ds2);
+
+    engine.eval("DS_r := symdiff(DS_1, DS_2);");
+    Dataset result = (Dataset) engine.getContext().getAttribute("DS_r");
+    assertThat(result.getDataAsMap())
+        .containsExactlyInAnyOrder(
+            Map.of("Id_1", "2012", "Id_2", "B", "Id_3", "Total", "Id_4", "Total", "Me_1", 1L),
+            Map.of("Id_1", "2012", "Id_2", "M", "Id_3", "Total", "Id_4", "Total", "Me_1", 40L));
+  }
 }

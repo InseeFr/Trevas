@@ -59,7 +59,7 @@ public class SetFunctionsVisitor extends VtlBaseVisitor<ResolvableExpression> {
         (DatasetExpression)
             assertTypeExpression(expressionVisitor.visit(ctx.right), Dataset.class, ctx.right);
     if (ctx.op.getType() == VtlParser.SYMDIFF) {
-      throw new UnsupportedOperationException("symdiff");
+      return SetDiffExecutor.symDiff(processingEngine, left, right, ctx);
     }
     return SetDiffExecutor.setDiff(processingEngine, left, right, ctx);
   }
