@@ -170,6 +170,8 @@ We’d love to have you help guide the project forward!
 We use **GitHub Projects** to manage our roadmap and track the progress of issues and PRs.  
 Check out our [Project Board](https://github.com/InseeFr/Trevas/projects) to see what's in progress and what needs help!
 
+Open issues are also triaged by effort (S / M / L) in [`roadmap/README.md`](./roadmap/README.md), next to TCK and local-test progress.
+
 ### 🗣️ Communication
 
 We encourage **open and transparent discussions**.  
