@@ -369,7 +369,6 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
     return new SparkDatasetExpression(new SparkDataset(result, dataRoles), datasets.get(0));
   }
 
-
   @Override
   public DatasetExpression executeIntersect(
       List<DatasetExpression> datasets, List<String> idColumns) {
@@ -403,14 +402,9 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
     List<Component> components = new ArrayList<>(left.getIdentifiers());
     components.add(
         new Component(
-            fr.insee.vtl.engine.utils.DefaultMeasureNames.BOOL_VAR,
-            Boolean.class,
-            Role.MEASURE));
+            fr.insee.vtl.engine.utils.DefaultMeasureNames.BOOL_VAR, Boolean.class, Role.MEASURE));
     return new Structured.DataStructure(components);
   }
-
-
-
 
   @Override
   public DatasetExpression executeSetDiff(

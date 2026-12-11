@@ -17,7 +17,9 @@ final class SetStructureSupport {
   private SetStructureSupport() {}
 
   static void assertCompatible(
-      List<DatasetExpression> datasets, List<? extends VtlParser.ExprContext> exprs, RuleContext ctx) {
+      List<DatasetExpression> datasets,
+      List<? extends VtlParser.ExprContext> exprs,
+      RuleContext ctx) {
     Structured.DataStructure structure = null;
     for (int i = 0; i < datasets.size(); i++) {
       DatasetExpression dataset = datasets.get(i);

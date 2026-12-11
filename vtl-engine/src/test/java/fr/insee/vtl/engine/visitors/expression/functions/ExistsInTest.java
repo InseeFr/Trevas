@@ -91,8 +91,7 @@ class ExistsInTest {
             Dataset.Role.MEASURE));
   }
 
-  private static Map<String, Object> row(
-      String id1, String id2, String id3, String id4, Long me1) {
+  private static Map<String, Object> row(String id1, String id2, String id3, String id4, Long me1) {
     Map<String, Object> row = new HashMap<>();
     row.put("Id_1", id1);
     row.put("Id_2", id2);

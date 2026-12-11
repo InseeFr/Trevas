@@ -64,8 +64,7 @@ public interface ProcessingEngine {
    *
    * @param idColumns identifier column names used as the membership key
    */
-  DatasetExpression executeIntersect(
-      List<DatasetExpression> datasets, List<String> idColumns);
+  DatasetExpression executeIntersect(List<DatasetExpression> datasets, List<String> idColumns);
 
   /**
    * Keep Data Points of {@code left} whose identifier key is absent from {@code right}.
@@ -83,10 +82,7 @@ public interface ProcessingEngine {
    * @param retain {@code null}/{@code "all"} keep all rows; {@code "true"}/{@code "false"} filter
    */
   DatasetExpression executeExistsIn(
-      DatasetExpression left,
-      DatasetExpression right,
-      List<String> commonIdColumns,
-      String retain);
+      DatasetExpression left, DatasetExpression right, List<String> commonIdColumns, String retain);
 
   /**
    * Execute an aggregate transformations on the dataset expression.

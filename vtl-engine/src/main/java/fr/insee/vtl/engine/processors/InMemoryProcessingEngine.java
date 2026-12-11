@@ -203,7 +203,6 @@ public class InMemoryProcessingEngine implements ProcessingEngine {
     };
   }
 
-
   @Override
   public DatasetExpression executeIntersect(
       List<DatasetExpression> datasets, List<String> idColumns) {
@@ -246,8 +245,6 @@ public class InMemoryProcessingEngine implements ProcessingEngine {
       }
     };
   }
-
-
 
   @Override
   public DatasetExpression executeSetDiff(

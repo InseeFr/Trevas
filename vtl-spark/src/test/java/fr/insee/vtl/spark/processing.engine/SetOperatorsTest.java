@@ -78,7 +78,8 @@ public class SetOperatorsTest {
             List.of(
                 Map.of("Id_1", "2011", "Id_2", "B", "Id_3", "Total", "Id_4", "Total", "Me_1", 10L),
                 Map.of("Id_1", "2012", "Id_2", "G", "Id_3", "Total", "Id_4", "Total", "Me_1", 2L),
-                Map.of("Id_1", "2012", "Id_2", "M", "Id_3", "Total", "Id_4", "Total", "Me_1", 40L)));
+                Map.of(
+                    "Id_1", "2012", "Id_2", "M", "Id_3", "Total", "Id_4", "Total", "Me_1", 40L)));
 
     ScriptContext context = engine.getContext();
     context.setAttribute("DS_1", ds1, ScriptContext.ENGINE_SCOPE);
