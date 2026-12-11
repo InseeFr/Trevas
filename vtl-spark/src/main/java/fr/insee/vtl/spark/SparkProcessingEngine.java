@@ -225,8 +225,16 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
     }
     for (Map.Entry<String, ResolvableExpression> entry : expressions.entrySet()) {
       String name = entry.getKey();
-      Role role = roles != null ? roles.getOrDefault(name, Role.MEASURE) : Role.MEASURE;
       Component previous = components.get(name);
+      Role role;
+      if (roles != null && roles.containsKey(name)) {
+        role = roles.get(name);
+      } else if (previous != null) {
+        // Preserve existing role (e.g. check_hierarchy recalcs identifiers without a roles map).
+        role = previous.getRole();
+      } else {
+        role = Role.MEASURE;
+      }
       Boolean nullable = previous != null ? previous.getNullable() : null;
       String valuedomain = previous != null ? previous.getValuedomain() : null;
       components.put(
