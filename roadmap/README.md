@@ -97,18 +97,18 @@ None open. Last item:
 
 ### L — temporal operators (was umbrella #316)
 
-Branch `feature/time-operators` (in progress): extractors, datediff/dateadd, duration↔days, `period_indicator` on `Interval`; Spark `sql.Date`/`LocalDate` -> `Instant` at RowMap boundary; #105 SDMX period parse + #432 typed Duration/Interval through Spark calc. Still open: dataset `dateadd`, `fill_time_series`, `time_agg`, Time scalar cast.
+Branch `feature/time-operators`: extractors, datediff/dateadd, duration↔days, `period_indicator` (scalar + dataset), `fill_time_series`, `time_agg` (group all), `timeshift` / flow↔stock (freq-aware), Time cast; Spark RowMap + struct `vtlType` + safe calc. Time TCK ~24/29; remaining fails are broken TCK fixtures (daytoyear Id_1, yeartoday expected CSV, flow/stock ex_1 Me_1 type).
 
 | Issue | Operator | Status |
 | --- | --- | --- |
-| [#398](https://github.com/InseeFr/Trevas/issues/398) | `period_indicator` | Interval -> PeriodDuration wired; SDMX codes via cast (#105); dataset form still open |
+| [#398](https://github.com/InseeFr/Trevas/issues/398) | `period_indicator` | Done (scalar + dataset) |
 | [#399](https://github.com/InseeFr/Trevas/issues/399) | `datediff` | Done for Instant/Interval (last day of period) |
-| [#400](https://github.com/InseeFr/Trevas/issues/400) | `dateadd` | Done for scalar/component + period codes D/W/M/Q/S/A/Y; dataset-level still open |
+| [#400](https://github.com/InseeFr/Trevas/issues/400) | `dateadd` | Done (scalar + dataset calc) |
 | [#401](https://github.com/InseeFr/Trevas/issues/401) | `yeartoday` / `monthtoday` | Done (Y=365D, M=30D) |
-| [#402](https://github.com/InseeFr/Trevas/issues/402) | `time_agg` | Open (depends on period conversion + group all) |
+| [#402](https://github.com/InseeFr/Trevas/issues/402) | `time_agg` | Done via `group all` + period roll-up |
 | [#403](https://github.com/InseeFr/Trevas/issues/403) | `getyear` / `getmonth` / `dayof*` | Done |
-| [#404](https://github.com/InseeFr/Trevas/issues/404) | `fill_time_series` | Open |
-| [#405](https://github.com/InseeFr/Trevas/issues/405) | `daytoyear` | Done |
+| [#404](https://github.com/InseeFr/Trevas/issues/404) | `fill_time_series` | Done (SINGLE + ALL, multi-freq) |
+| [#405](https://github.com/InseeFr/Trevas/issues/405) | `daytoyear` | Done (TCK Id_1 fixture wrong) |
 | [#406](https://github.com/InseeFr/Trevas/issues/406) | `daytomonth` | Done |
 
 Also still L:
