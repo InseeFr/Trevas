@@ -60,11 +60,12 @@ public class CSVDataset implements Dataset {
       return new Optional(new ParseInstant());
     } else if (LocalDate.class.equals(type)) {
       return new Optional(new ParseLocalDate());
-    } else if (Interval.class.equals(type)
-        || OffsetDateTime.class.equals(type)
-        || PeriodDuration.class.equals(type)) {
-      // TCK TimePeriod / Time / Duration often use SDMX lexical codes ("2010", "2010Q1",
-      // "2010M1/2010M12", "A"). Keep the lexical form; Spark maps these types to StringType.
+    } else if (Interval.class.equals(type)) {
+      return new Optional(new ParseInterval());
+    } else if (PeriodDuration.class.equals(type)) {
+      return new Optional(new ParsePeriodDuration());
+    } else if (OffsetDateTime.class.equals(type)) {
+      // TIME scalar: keep lexical until dedicated parser exists.
       return new Optional();
     } else {
       throw new UnsupportedOperationException("unsupported type " + type);
