@@ -85,10 +85,17 @@ public final class NumericFunctionsProvider {
     if (left == null || right == null) {
       return null;
     }
-    if (right.doubleValue() == 0) {
-      return left.doubleValue();
+    double l = left.doubleValue();
+    double r = right.doubleValue();
+    if (Double.isNaN(l) || Double.isNaN(r)) {
+      return null;
     }
-    return (left.doubleValue() % right.doubleValue()) * (right.doubleValue() < 0 ? -1 : 1);
+    // VTL: return dividend when divisor is 0; remainder has the sign of the divisor
+    // (floor-modulo), e.g. mod(5,-2) = -1, mod(-5,2) = 1.
+    if (r == 0) {
+      return l;
+    }
+    return l - r * Math.floor(l / r);
   }
 
   public static Double power(Number left, Number right) {

@@ -317,6 +317,8 @@ public class NumericFunctionsTest {
     assertThat(context.getAttribute("a")).isEqualTo(1D);
     engine.eval("b := mod(5, -2);");
     assertThat(context.getAttribute("b")).isEqualTo(-1D);
+    engine.eval("b2 := mod(-5, 2);");
+    assertThat(context.getAttribute("b2")).isEqualTo(1D);
     engine.eval("c := mod(8, 1);");
     assertThat(context.getAttribute("c")).isEqualTo(0D);
     engine.eval("d := mod(9, 0);");
