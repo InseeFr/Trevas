@@ -248,6 +248,36 @@ public class InMemoryProcessingEngine implements ProcessingEngine {
   }
 
 
+
+  @Override
+  public DatasetExpression executeSetDiff(
+      DatasetExpression left, DatasetExpression right, List<String> idColumns) {
+    return new DatasetExpression(left) {
+      @Override
+      public Dataset resolve(Map<String, Object> context) {
+        Set<List<Object>> rightKeys = new LinkedHashSet<>();
+        for (DataPoint point : right.resolve(context).getDataPoints()) {
+          rightKeys.add(idColumns.stream().map(point::get).collect(toList()));
+        }
+        List<DataPoint> result = new java.util.ArrayList<>();
+        Set<List<Object>> emitted = new LinkedHashSet<>();
+        for (DataPoint point : left.resolve(context).getDataPoints()) {
+          List<Object> key = idColumns.stream().map(point::get).collect(toList());
+          if (rightKeys.contains(key) || !emitted.add(key)) {
+            continue;
+          }
+          result.add(point);
+        }
+        return InMemoryDataset.ofDataPoints(result, getDataStructure());
+      }
+
+      @Override
+      public DataStructure getDataStructure() {
+        return left.getDataStructure();
+      }
+    };
+  }
+
   @Override
   public DatasetExpression executeAggr(
       DatasetExpression expression,

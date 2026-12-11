@@ -68,6 +68,14 @@ public interface ProcessingEngine {
       List<DatasetExpression> datasets, List<String> idColumns);
 
   /**
+   * Keep Data Points of {@code left} whose identifier key is absent from {@code right}.
+   *
+   * @param idColumns identifier column names used as the membership key
+   */
+  DatasetExpression executeSetDiff(
+      DatasetExpression left, DatasetExpression right, List<String> idColumns);
+
+  /**
    * Execute an aggregate transformations on the dataset expression.
    *
    * <p>Produces grouped rows and aggregated column values only. VTL roles and attribute propagation

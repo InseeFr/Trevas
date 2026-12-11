@@ -3,6 +3,7 @@ package fr.insee.vtl.engine.visitors.expression.functions;
 import static fr.insee.vtl.engine.utils.TypeChecking.assertTypeExpression;
 
 import fr.insee.vtl.engine.semantics.set.IntersectExecutor;
+import fr.insee.vtl.engine.semantics.set.SetDiffExecutor;
 import fr.insee.vtl.engine.semantics.set.UnionExecutor;
 import fr.insee.vtl.engine.visitors.expression.ExpressionVisitor;
 import fr.insee.vtl.model.Dataset;
@@ -47,5 +48,19 @@ public class SetFunctionsVisitor extends VtlBaseVisitor<ResolvableExpression> {
               assertTypeExpression(expressionVisitor.visit(expr), Dataset.class, expr));
     }
     return IntersectExecutor.intersect(processingEngine, datasets, ctx);
+  }
+
+  @Override
+  public ResolvableExpression visitSetOrSYmDiffAtom(VtlParser.SetOrSYmDiffAtomContext ctx) {
+    DatasetExpression left =
+        (DatasetExpression)
+            assertTypeExpression(expressionVisitor.visit(ctx.left), Dataset.class, ctx.left);
+    DatasetExpression right =
+        (DatasetExpression)
+            assertTypeExpression(expressionVisitor.visit(ctx.right), Dataset.class, ctx.right);
+    if (ctx.op.getType() == VtlParser.SYMDIFF) {
+      throw new UnsupportedOperationException("symdiff");
+    }
+    return SetDiffExecutor.setDiff(processingEngine, left, right, ctx);
   }
 }

@@ -400,6 +400,22 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
   }
 
 
+
+  @Override
+  public DatasetExpression executeSetDiff(
+      DatasetExpression left, DatasetExpression right, List<String> idColumns) {
+    Map<String, Role> dataRoles = roleMap(left.getDataStructure());
+    Dataset<Row> leftDs = asSparkDataset(left).getSparkDataset();
+    Dataset<Row> rightIds =
+        asSparkDataset(right).getSparkDataset().select(SparkUtils.safeCols(idColumns)).distinct();
+    Dataset<Row> result =
+        leftDs.join(rightIds, iterableAsScalaIterable(idColumns).toSeq(), "left_anti");
+    if (!idColumns.isEmpty()) {
+      result = result.dropDuplicates(idColumns.toArray(new String[0]));
+    }
+    return new SparkDatasetExpression(new SparkDataset(result, dataRoles), left);
+  }
+
   @Override
   public DatasetExpression executeAggr(
       DatasetExpression dataset,
