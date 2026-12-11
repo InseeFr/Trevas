@@ -173,6 +173,14 @@ class TemporalFunctionsTest {
     Object tt = engine.get("tt");
     assertThat(tt).isInstanceOf(Interval.class);
     assertThat(((Interval) tt)).isEqualTo(Interval.parse("2020-01-01T00:00:00Z/P1Y"));
+
+    engine.put("di", Instant.parse("2010-01-01T00:00:00Z"));
+    engine.eval("di2 := timeshift(di, 2);");
+    assertThat(engine.get("di2")).isEqualTo(Instant.parse("2010-01-03T00:00:00Z"));
+
+    engine.put("odt", OffsetDateTime.parse("2010-01-01T00:00:00Z"));
+    engine.eval("odt2 := timeshift(odt, -1);");
+    assertThat(engine.get("odt2")).isEqualTo(OffsetDateTime.parse("2009-12-31T00:00:00Z"));
   }
 
   @Test
