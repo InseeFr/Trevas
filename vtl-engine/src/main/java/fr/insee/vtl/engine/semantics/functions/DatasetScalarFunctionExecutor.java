@@ -195,9 +195,24 @@ public final class DatasetScalarFunctionExecutor {
                     return p;
                   })
               .collect(Collectors.toList());
-      results.put(
-          measure.getName(),
-          invokeOnMonoMeasureOperands(engine, funcName, params, position, false));
+      try {
+        results.put(
+            measure.getName(),
+            invokeOnMonoMeasureOperands(engine, funcName, params, position, false));
+      } catch (NoSuchMethodException e) {
+        // VTL string (and similar) operators require homogeneous measures matching the scalar
+        // signature; mixed datasets (e.g. String + Double with substr) must fail clearly.
+        throw new VtlRuntimeException(
+            new InvalidArgumentException(
+                "cannot apply '"
+                    + funcName
+                    + "' to measure '"
+                    + measure.getName()
+                    + "' of type "
+                    + simpleType(measure.getType())
+                    + "; all measures must match the operator's expected types",
+                position));
+      }
     }
     DatasetExpression joined = JoinExecutor.innerJoinInferringKeys(proc, results);
     Map<String, Class<?>> outputMeasures =
@@ -205,5 +220,16 @@ public final class DatasetScalarFunctionExecutor {
             .collect(
                 Collectors.toMap(Structured.Component::getName, Structured.Component::getType));
     return ViralReattach.unary(proc, viralSource, joined, outputMeasures);
+  }
+
+  private static String simpleType(Class<?> type) {
+    if (type == null) {
+      return "unknown";
+    }
+    String name = type.getName();
+    if (name.startsWith("java.lang.")) {
+      return name.substring("java.lang.".length());
+    }
+    return type.getSimpleName();
   }
 }
