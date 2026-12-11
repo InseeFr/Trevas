@@ -1,5 +1,6 @@
 package fr.insee.vtl.csv;
 
+import fr.insee.vtl.model.time.SdmxTimePeriods;
 import org.supercsv.cellprocessor.CellProcessorAdaptor;
 import org.supercsv.cellprocessor.ift.CellProcessor;
 import org.supercsv.cellprocessor.ift.StringCellProcessor;
@@ -7,7 +8,10 @@ import org.supercsv.exception.SuperCsvCellProcessorException;
 import org.supercsv.util.CsvContext;
 import org.threeten.extra.PeriodDuration;
 
-/** Parses ISO-8601 durations into {@link PeriodDuration}. */
+/**
+ * Parses ISO-8601 durations or SDMX indicator codes ({@code A}/{@code Q}/…) into {@link
+ * PeriodDuration}.
+ */
 public class ParsePeriodDuration extends CellProcessorAdaptor implements StringCellProcessor {
 
   public ParsePeriodDuration() {
@@ -22,8 +26,7 @@ public class ParsePeriodDuration extends CellProcessorAdaptor implements StringC
   public <T> T execute(Object value, CsvContext context) {
     validateInputNotNull(value, context);
     try {
-      PeriodDuration duration =
-          PeriodDuration.parse(value.toString()).normalizedYears().normalizedStandardDays();
+      PeriodDuration duration = SdmxTimePeriods.parseDuration(value.toString());
       return next.execute(duration, context);
     } catch (RuntimeException e) {
       throw new SuperCsvCellProcessorException(

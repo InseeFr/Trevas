@@ -65,8 +65,7 @@ public class CSVDataset implements Dataset {
     } else if (PeriodDuration.class.equals(type)) {
       return new Optional(new ParsePeriodDuration());
     } else if (OffsetDateTime.class.equals(type)) {
-      // TIME scalar: keep lexical until dedicated parser exists.
-      return new Optional();
+      return new Optional(new ParseOffsetDateTime());
     } else {
       throw new UnsupportedOperationException("unsupported type " + type);
     }
