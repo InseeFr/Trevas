@@ -91,17 +91,17 @@ None open. Last item:
 
 | Issue | Notes |
 | --- | --- |
-| [#105](https://github.com/InseeFr/Trevas/issues/105) Finish cast | Remaining: Time / Time_period / Duration (ties to #432 + temporal) |
-| [#432](https://github.com/InseeFr/Trevas/issues/432) calc drops duration / time_period | Silent drop; shared with cast / temporal typing |
+| [#105](https://github.com/InseeFr/Trevas/issues/105) Finish cast | SDMX period codes (`2020Q2`, …) + ISO intervals via `SdmxTimePeriods`; Duration cast already OK. Remaining: Time scalar |
+| [#432](https://github.com/InseeFr/Trevas/issues/432) calc drops duration / time_period | Spark calc keeps `PeriodDuration`/`Interval` in structure + `vtlType` metadata; lexical String storage |
 | [#89](https://github.com/InseeFr/Trevas/issues/89) Expose execution meta | Partial via `vtl-prov` / SDTH; runtime metrics still open (labelled L) |
 
 ### L — temporal operators (was umbrella #316)
 
-Branch `feature/time-operators` (in progress): scalar/component slice landed for extractors, datediff/dateadd, duration↔days, and `period_indicator` on `Interval`. Still open: SDMX period codes in cast (#105), Spark typed columns (#432), dataset `dateadd`, `fill_time_series`, `time_agg`.
+Branch `feature/time-operators` (in progress): extractors, datediff/dateadd, duration↔days, `period_indicator` on `Interval`; Spark `sql.Date`/`LocalDate` -> `Instant` at RowMap boundary; #105 SDMX period parse + #432 typed Duration/Interval through Spark calc. Still open: dataset `dateadd`, `fill_time_series`, `time_agg`, Time scalar cast.
 
 | Issue | Operator | Status |
 | --- | --- | --- |
-| [#398](https://github.com/InseeFr/Trevas/issues/398) | `period_indicator` | Interval → PeriodDuration wired; SDMX codes / dataset form still open |
+| [#398](https://github.com/InseeFr/Trevas/issues/398) | `period_indicator` | Interval -> PeriodDuration wired; SDMX codes via cast (#105); dataset form still open |
 | [#399](https://github.com/InseeFr/Trevas/issues/399) | `datediff` | Done for Instant/Interval (last day of period) |
 | [#400](https://github.com/InseeFr/Trevas/issues/400) | `dateadd` | Done for scalar/component + period codes D/W/M/Q/S/A/Y; dataset-level still open |
 | [#401](https://github.com/InseeFr/Trevas/issues/401) | `yeartoday` / `monthtoday` | Done (Y=365D, M=30D) |
@@ -138,6 +138,6 @@ Prefer close as **not planned** or **waiting on TCK/spec** rather than leaving f
 ## Suggested near-term order (TCK-friendly)
 
 1. **S** — done (incl. #327)
-2. **M** — #105 / #432 casting & temporal drop (unblocks TCK SDMX periods for datediff etc.)
+2. **M** — #105 / #432 casting & temporal drop (SDMX + Spark typing on `feature/time-operators`; verify TCK leaves)
 3. **L temporal remainder** — dataset `dateadd`, `fill_time_series` (#404), `time_agg` (#402)
 4. Keep watching TCK pass count after each chunk; refresh goldens/docs coverage tables in the same PR
