@@ -215,11 +215,34 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
     // Rename the columns back to their original names
     Dataset<Row> renamed = rename(evaluated, aliasesToName);
 
-    // Create the new role map.
-    var roleMap = getRoleMap(dataset);
-    roleMap.putAll(roles);
+    Structured.DataStructure structure =
+        buildCalcDataStructure(dataset.getDataStructure(), expressions, roles);
+    return new SparkDatasetExpression(new SparkDataset(renamed, structure), expression);
+  }
 
-    return new SparkDatasetExpression(new SparkDataset(renamed, roleMap), expression);
+  /**
+   * Builds the post-calc structure: keep existing components, overlay calc expressions with their
+   * declared VTL types (so {@code PeriodDuration}/{@code Interval} stay typed despite String
+   * storage in Spark).
+   */
+  private static Structured.DataStructure buildCalcDataStructure(
+      Structured.DataStructure base,
+      Map<String, ResolvableExpression> expressions,
+      Map<String, Role> roles) {
+    LinkedHashMap<String, Component> components = new LinkedHashMap<>();
+    for (Component component : base.componentsInOrder()) {
+      components.put(component.getName(), component);
+    }
+    for (Map.Entry<String, ResolvableExpression> entry : expressions.entrySet()) {
+      String name = entry.getKey();
+      Role role = roles != null ? roles.getOrDefault(name, Role.MEASURE) : Role.MEASURE;
+      Component previous = components.get(name);
+      Boolean nullable = previous != null ? previous.getNullable() : null;
+      String valuedomain = previous != null ? previous.getValuedomain() : null;
+      components.put(
+          name, new Component(name, entry.getValue().getType(), role, nullable, valuedomain));
+    }
+    return new Structured.DataStructure(components.values());
   }
 
   private Dataset<Row> executeCalcEvaluated(
@@ -239,13 +262,7 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
               (Row row) -> {
                 try {
                   SparkRowMap context = new SparkRowMap(row);
-                  Object result = expression.resolve(context);
-                  // Convert java.time.Instant to java.sql.Date for Spark compatibility
-                  if (result instanceof java.time.Instant instant) {
-                    return java.sql.Date.valueOf(
-                        instant.atZone(java.time.ZoneOffset.UTC).toLocalDate());
-                  }
-                  return result;
+                  return SparkDataset.toSparkValue(expression.resolve(context));
                 } catch (VtlRuntimeException e) {
                   // VtlRuntimeException already wraps the real VTL error, re-throw it
                   throw e;

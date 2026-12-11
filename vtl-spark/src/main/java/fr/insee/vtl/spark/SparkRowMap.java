@@ -4,17 +4,18 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
 import org.apache.spark.sql.Row;
+import org.apache.spark.sql.types.Metadata;
+import org.apache.spark.sql.types.StructField;
 
-/** The <code>SparkRowMap</code> class represents a row in a Spark dataset as a map. */
+/**
+ * Row view as a map for {@link fr.insee.vtl.model.ResolvableExpression} evaluation. Converts Spark
+ * cell values to VTL types using field {@code vtlType} metadata ({@code sql.Date}/{@code LocalDate}
+ * -> {@code Instant}, SDMX/ISO strings -> {@code Interval}/{@code PeriodDuration}).
+ */
 class SparkRowMap implements Map<String, Object> {
 
   private final Row row;
 
-  /**
-   * Constructor taking a Spark {@link Row}.
-   *
-   * @param row the row of the Spark dataset.
-   */
   public SparkRowMap(Row row) {
     this.row = row;
   }
@@ -41,7 +42,23 @@ class SparkRowMap implements Map<String, Object> {
 
   @Override
   public Object get(Object key) {
-    return row.get(row.fieldIndex((String) key));
+    int index = row.fieldIndex((String) key);
+    Object raw = row.get(index);
+    StructField field = row.schema().fields()[index];
+    Class<?> vtlType = vtlTypeOf(field);
+    return SparkDataset.fromSparkValue(raw, vtlType);
+  }
+
+  private static Class<?> vtlTypeOf(StructField field) {
+    Metadata metadata = field.metadata();
+    if (metadata.contains("vtlType")) {
+      try {
+        return Class.forName(metadata.getString("vtlType"));
+      } catch (ClassNotFoundException e) {
+        // fall through
+      }
+    }
+    return SparkDataset.toVtlType(field.dataType());
   }
 
   @Override

@@ -4,6 +4,7 @@ import static org.apache.spark.sql.types.DataTypes.*;
 
 import fr.insee.vtl.model.Dataset;
 import fr.insee.vtl.model.Structured;
+import fr.insee.vtl.model.time.SdmxTimePeriods;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -307,15 +308,12 @@ public class SparkDataset implements Dataset {
     }
     if (v instanceof String s) {
       if (Interval.class.equals(type)) {
-        try {
-          return Interval.parse(s);
-        } catch (RuntimeException ignored) {
-          return s;
-        }
+        Interval parsed = SdmxTimePeriods.tryParse(s);
+        return parsed != null ? parsed : s;
       }
       if (PeriodDuration.class.equals(type)) {
         try {
-          return PeriodDuration.parse(s);
+          return PeriodDuration.parse(s).normalizedYears().normalizedStandardDays();
         } catch (RuntimeException ignored) {
           return s;
         }
