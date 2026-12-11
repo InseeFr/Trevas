@@ -126,10 +126,10 @@ class GroupingClauseEngineTest {
     Dataset res = (Dataset) engine.getContext().getAttribute("res");
     assertThat(res.getDataAsMap())
         .containsExactlyInAnyOrder(
-            Map.of("name", 7L, "country", "norway", "test", 10.0),
-            Map.of("name", 4L, "country", "france", "test", 11.0),
-            Map.of("name", 6L, "country", "france", "test", 12.0),
-            Map.of("name", 7L, "country", "france", "test", 13.0));
+            Map.of("name", 7L, "country", "norway", "test", 10L),
+            Map.of("name", 4L, "country", "france", "test", 11L),
+            Map.of("name", 6L, "country", "france", "test", 12L),
+            Map.of("name", 7L, "country", "france", "test", 13L));
   }
 
   @Test
