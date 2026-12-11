@@ -91,8 +91,9 @@ public class AggregationExpression
   /**
    * Returns an aggregation expression that sums an expression on data points.
    *
-   * <p>{@link Long} operands are summed as {@link Long} then promoted to {@link Double} (TCK /
-   * numeric aggregate convention). {@link Double} operands yield {@link Double} sums.
+   * <p>Result type matches the operand: {@link Long} (VTL INTEGER) stays {@link Long}; {@link
+   * Double} (VTL NUMBER) stays {@link Double}. See VTL 2.2 integer preservation for {@code sum} /
+   * {@code min} / {@code max} (sdmx-twg/vtl#708).
    *
    * @param expression The expression on data points.
    * @return The summing expression.

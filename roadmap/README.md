@@ -116,7 +116,7 @@ Also still L:
 | Issue | Notes |
 | --- | --- |
 | [#397](https://github.com/InseeFr/Trevas/issues/397) hierarchy (roll-up) | `check_hierarchy` exists; hierarchical aggregation still :x: in coverage |
-| [#523](https://github.com/InseeFr/Trevas/issues/523) VTL 2.2 | Grammar regen, visitors, TCK 2.2 |
+| [#523](https://github.com/InseeFr/Trevas/issues/523) VTL 2.2 | Grammar regen, visitors, TCK 2.2. Already applied: `sum`/`min`/`max` keep INTEGER ([sdmx-twg/vtl#708](https://github.com/sdmx-twg/vtl/issues/708)); provenance goldens follow that. |
 
 ### XL / research (parked)
 
