@@ -49,10 +49,12 @@ public final class NumericFunctionsProvider {
     if (value == null) {
       return null;
     }
-    if (value.doubleValue() < 0) {
-      throw new IllegalArgumentException("operand has to be 0 or positive");
+    double v = value.doubleValue();
+    // VTL / BdI: null for negative or NaN (not an error).
+    if (Double.isNaN(v) || v < 0) {
+      return null;
     }
-    return Math.sqrt(value.doubleValue());
+    return Math.sqrt(v);
   }
 
   public static Double round(Number value, Long decimal) {
