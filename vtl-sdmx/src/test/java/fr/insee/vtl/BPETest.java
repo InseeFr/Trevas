@@ -194,7 +194,7 @@ public class BPETest {
 
     // Step 8
     engine.eval(
-        "BPE_CENSUS_NUTS3_2021 <- inner_join(GENERAL_PRACT_NUTS3_2021, CENSUS_NUTS3_2021 using nuts3)\n"
+        "BPE_CENSUS_NUTS3_2021 <- inner_join(GENERAL_PRACT_NUTS3_2021, CENSUS_NUTS3_2021 using nuts3, TIME_PERIOD)\n"
             + "[calc pract_per_10000_inhabitants := nb / pop * 10000]\n"
             + "[drop nb, pop];");
 

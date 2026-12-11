@@ -330,43 +330,38 @@ public class DagTest {
   @Test
   void testDagLeftJoin() throws ScriptException {
     engine.getContext().setAttribute("ds1", ds1, ScriptContext.ENGINE_SCOPE);
-    engine.getContext().setAttribute("ds2", ds2, ScriptContext.ENGINE_SCOPE);
-    engine.eval("result := left_join(tmp1, tmp2 as aliasDs using id1); tmp1 := ds1; tmp2 := ds2;");
+    engine.getContext().setAttribute("ds3", ds3, ScriptContext.ENGINE_SCOPE);
+    // using must list every shared non-viral id (id2); otherwise #517 clash after alias strip.
+    engine.eval(
+        "result := left_join(tmp1, tmp3 as aliasDs using id1, id2); tmp1 := ds1; tmp3 := ds3;");
 
     Dataset result = (Dataset) engine.getContext().getAttribute("result");
     assertThat(result.getColumnNames()).containsExactlyInAnyOrder("id1", "id2", "m1", "m2");
     assertThat(result.getDataAsList())
         .containsExactlyInAnyOrder(
-            Arrays.asList("a", 1L, 3L, 7L),
-            Arrays.asList("a", 1L, 4L, 8L),
-            Arrays.asList("a", 2L, 3L, 7L),
-            Arrays.asList("a", 2L, 4L, 8L),
-            Arrays.asList("b", 3L, 3L, 9L),
-            Arrays.asList("b", 3L, 4L, 10L),
-            Arrays.asList("b", 4L, 3L, 9L),
-            Arrays.asList("b", 4L, 4L, 10L),
-            Arrays.asList("c", 5L, null, null),
-            Arrays.asList("c", 6L, null, null));
+            Arrays.asList("a", 1L, 1L, 7L),
+            Arrays.asList("a", 2L, 2L, 8L),
+            Arrays.asList("b", 1L, 3L, 9L),
+            Arrays.asList("b", 2L, 4L, 10L),
+            Arrays.asList("c", 1L, 5L, null),
+            Arrays.asList("c", 2L, 6L, null));
   }
 
   @Test
   void testDagInnerJoin() throws ScriptException {
     engine.getContext().setAttribute("ds1", ds1, ScriptContext.ENGINE_SCOPE);
-    engine.getContext().setAttribute("ds2", ds2, ScriptContext.ENGINE_SCOPE);
-    engine.eval("result := inner_join(tmp1, tmp2 as aliasDs using id1); tmp1 := ds1; tmp2 := ds2;");
+    engine.getContext().setAttribute("ds3", ds3, ScriptContext.ENGINE_SCOPE);
+    engine.eval(
+        "result := inner_join(tmp1, tmp3 as aliasDs using id1, id2); tmp1 := ds1; tmp3 := ds3;");
 
     var result = (Dataset) engine.getContext().getAttribute("result");
     assertThat(result.getColumnNames()).containsExactlyInAnyOrder("id1", "id2", "m1", "m2");
     assertThat(result.getDataAsList())
         .containsExactlyInAnyOrder(
-            Arrays.asList("a", 1L, 3L, 7L),
-            Arrays.asList("a", 1L, 4L, 8L),
-            Arrays.asList("a", 2L, 3L, 7L),
-            Arrays.asList("a", 2L, 4L, 8L),
-            Arrays.asList("b", 3L, 3L, 9L),
-            Arrays.asList("b", 3L, 4L, 10L),
-            Arrays.asList("b", 4L, 3L, 9L),
-            Arrays.asList("b", 4L, 4L, 10L));
+            Arrays.asList("a", 1L, 1L, 7L),
+            Arrays.asList("a", 2L, 2L, 8L),
+            Arrays.asList("b", 1L, 3L, 9L),
+            Arrays.asList("b", 2L, 4L, 10L));
   }
 
   @Test
