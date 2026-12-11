@@ -117,6 +117,14 @@ public final class NumericFunctionsProvider {
     return res;
   }
 
+  /** Seed may arrive as number (Double) from the engine; truncate toward zero like a cast. */
+  public static Double random(Double left, Long right) {
+    if (left == null) {
+      return random((Long) null, right);
+    }
+    return random(left.longValue(), right);
+  }
+
   public static Double log(Number operand, Number base) {
     if (operand == null || base == null) {
       return null;
@@ -139,7 +147,11 @@ public final class NumericFunctionsProvider {
     functions.put("trunc", List.of(Fun.toMethod(NumericFunctionsProvider::trunc)));
     functions.put("mod", List.of(Fun.toMethod(NumericFunctionsProvider::mod)));
     functions.put("power", List.of(Fun.toMethod(NumericFunctionsProvider::power)));
-    functions.put("random", List.of(Fun.toMethod(NumericFunctionsProvider::random)));
+    functions.put(
+        "random",
+        List.of(
+            Fun.<Long, Long>toMethod(NumericFunctionsProvider::random),
+            Fun.<Double, Long>toMethod(NumericFunctionsProvider::random)));
     functions.put("log", List.of(Fun.toMethod(NumericFunctionsProvider::log)));
     return functions;
   }
