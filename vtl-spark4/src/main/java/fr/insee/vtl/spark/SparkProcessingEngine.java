@@ -385,14 +385,11 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
       List<DatasetExpression> datasets, List<String> idColumns) {
     Map<String, Role> dataRoles = roleMap(datasets.get(0).getDataStructure());
     Dataset<Row> result = asSparkDataset(datasets.get(0)).getSparkDataset();
-    Seq<String> joinCols = iterableAsScalaIterable(idColumns).toSeq();
+    Column[] idCols = idColumns.stream().map(SparkUtils::safeCol).toArray(Column[]::new);
     for (int i = 1; i < datasets.size(); i++) {
       Dataset<Row> rightIds =
-          asSparkDataset(datasets.get(i))
-              .getSparkDataset()
-              .select(SparkUtils.safeCols(idColumns))
-              .distinct();
-      result = result.join(rightIds, joinCols, "left_semi");
+          asSparkDataset(datasets.get(i)).getSparkDataset().select(idCols).distinct();
+      result = result.join(rightIds, idColumns.toArray(new String[0]), "left_semi");
     }
     if (!idColumns.isEmpty()) {
       result = result.dropDuplicates(idColumns.toArray(new String[0]));
@@ -427,10 +424,9 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
       DatasetExpression left, DatasetExpression right, List<String> idColumns) {
     Map<String, Role> dataRoles = roleMap(left.getDataStructure());
     Dataset<Row> leftDs = asSparkDataset(left).getSparkDataset();
-    Dataset<Row> rightIds =
-        asSparkDataset(right).getSparkDataset().select(SparkUtils.safeCols(idColumns)).distinct();
-    Dataset<Row> result =
-        leftDs.join(rightIds, iterableAsScalaIterable(idColumns).toSeq(), "left_anti");
+    Column[] idCols = idColumns.stream().map(SparkUtils::safeCol).toArray(Column[]::new);
+    Dataset<Row> rightIds = asSparkDataset(right).getSparkDataset().select(idCols).distinct();
+    Dataset<Row> result = leftDs.join(rightIds, idColumns.toArray(new String[0]), "left_anti");
     if (!idColumns.isEmpty()) {
       result = result.dropDuplicates(idColumns.toArray(new String[0]));
     }
@@ -448,14 +444,15 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
     Map<String, Role> dataRoles = roleMap(outputStructure);
 
     Dataset<Row> leftDs = asSparkDataset(left).getSparkDataset();
+    Column[] commonCols =
+        commonIdColumns.stream().map(SparkUtils::safeCol).toArray(Column[]::new);
     Dataset<Row> rightIds =
         asSparkDataset(right)
             .getSparkDataset()
-            .select(SparkUtils.safeCols(commonIdColumns))
+            .select(commonCols)
             .distinct()
             .withColumn("__exists", lit(true));
-    Dataset<Row> joined =
-        leftDs.join(rightIds, iterableAsScalaIterable(commonIdColumns).toSeq(), "left");
+    Dataset<Row> joined = leftDs.join(rightIds, commonIdColumns.toArray(new String[0]), "left");
 
     List<Column> selectCols = new ArrayList<>();
     for (Component identifier : left.getIdentifiers()) {
@@ -464,7 +461,7 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
     selectCols.add(
         coalesce(SparkUtils.safeCol("__exists"), lit(false))
             .as(fr.insee.vtl.engine.utils.DefaultMeasureNames.BOOL_VAR));
-    Dataset<Row> result = joined.select(iterableAsScalaIterable(selectCols).toSeq());
+    Dataset<Row> result = joined.select(selectCols.toArray(new Column[0]));
 
     if ("true".equals(retainMode)) {
       result =

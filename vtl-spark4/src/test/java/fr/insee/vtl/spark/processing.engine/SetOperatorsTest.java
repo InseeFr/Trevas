@@ -28,11 +28,11 @@ public class SetOperatorsTest {
     engine = new ScriptEngineManager().getEngineByExtension("vtl");
     spark = SparkSession.builder().appName("set-ops-test").master("local").getOrCreate();
     SparkSession.setActiveSession(spark);
-    engine.put(VtlScriptEngine.PROCESSING_ENGINE_NAMES, "spark");
+    engine.put(VtlScriptEngine.PROCESSING_ENGINE_NAMES, "spark4");
   }
 
   @AfterEach
-  public void tearDown() {
+  public void tearDown() throws Exception {
     if (spark != null) {
       spark.close();
     }
