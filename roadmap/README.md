@@ -64,8 +64,8 @@ gh issue close 393 --repo InseeFr/Trevas --comment "Superseded by roadmap/README
 | Issue | Notes |
 | --- | --- |
 | [#105](https://github.com/InseeFr/Trevas/issues/105) Finish cast | Remaining: Time / Time_period / Duration |
-| [#321](https://github.com/InseeFr/Trevas/issues/321) Set operators | `union` done; still missing `intersect` / `setdiff` / `symdiff` |
-| [#326](https://github.com/InseeFr/Trevas/issues/326) exists_in | Still unsupported in coverage docs |
+| [#321](https://github.com/InseeFr/Trevas/issues/321) Set operators | `union` done; `intersect` / `setdiff` / `symdiff` done on `fix/m-set-ops-exists-in` (#395/#396/#394) |
+| [#326](https://github.com/InseeFr/Trevas/issues/326) exists_in | Done on `fix/m-set-ops-exists-in` (#388) |
 | [#338](https://github.com/InseeFr/Trevas/issues/338) group except | Partial visitor path; verify join + aggr (EXCEPT filter logic looks suspicious) |
 | [#339](https://github.com/InseeFr/Trevas/issues/339) group all | Partial (`GroupAllVisitor` for aggr); join / `time_agg` still open |
 | [#234](https://github.com/InseeFr/Trevas/issues/234) Refine join operators | Alias-only clauses, keep/apply in join |
@@ -109,9 +109,16 @@ Implemented on branch `fix/s-issues-numeric-temporal` (no GH issue closes from t
 
 Left aside (not code / not actionable here): #238 (external SDMX.org page), #327 (needs repro).
 
+## M progress (2026-12-11)
+
+Implemented on branch `fix/m-set-ops-exists-in` (no GH issue closes from the agent):
+#395 `intersect`, #396 `setdiff`, #394 `symdiff`, #388 `exists_in`.
+
+Still open among M: #105 cast remainder, #338/#339 group except/all, #234/#517 join, #432 calc temporal drop, #89 execution meta.
+
 ## Suggested near-term order (TCK-friendly)
 
 1. **S** — #407 / #408 / #340 / #341 (unlock TCK leaves quickly)
-2. **M** — #321 set ops leftovers, then #326 `exists_in`
+2. **M** — set ops + `exists_in` done; next #338/#339 or #517
 3. **M/L** — #316 temporal + #105 cast remainder (shared type work)
 4. Keep watching TCK pass count after each chunk; refresh goldens/docs coverage tables in the same PR

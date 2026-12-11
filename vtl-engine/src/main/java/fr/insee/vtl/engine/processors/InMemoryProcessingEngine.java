@@ -204,6 +204,130 @@ public class InMemoryProcessingEngine implements ProcessingEngine {
   }
 
   @Override
+  public DatasetExpression executeIntersect(
+      List<DatasetExpression> datasets, List<String> idColumns) {
+    return new DatasetExpression(datasets.get(0)) {
+      @Override
+      public Dataset resolve(Map<String, Object> context) {
+        List<Set<List<Object>>> otherKeys = new java.util.ArrayList<>();
+        for (int i = 1; i < datasets.size(); i++) {
+          Set<List<Object>> keys = new LinkedHashSet<>();
+          for (DataPoint point : datasets.get(i).resolve(context).getDataPoints()) {
+            keys.add(idColumns.stream().map(point::get).collect(toList()));
+          }
+          otherKeys.add(keys);
+        }
+        List<DataPoint> result = new java.util.ArrayList<>();
+        Set<List<Object>> emitted = new LinkedHashSet<>();
+        for (DataPoint point : datasets.get(0).resolve(context).getDataPoints()) {
+          List<Object> key = idColumns.stream().map(point::get).collect(toList());
+          if (emitted.contains(key)) {
+            continue;
+          }
+          boolean inAll = true;
+          for (Set<List<Object>> keys : otherKeys) {
+            if (!keys.contains(key)) {
+              inAll = false;
+              break;
+            }
+          }
+          if (inAll) {
+            emitted.add(key);
+            result.add(point);
+          }
+        }
+        return InMemoryDataset.ofDataPoints(result, getDataStructure());
+      }
+
+      @Override
+      public DataStructure getDataStructure() {
+        return datasets.get(0).getDataStructure();
+      }
+    };
+  }
+
+  @Override
+  public DatasetExpression executeSetDiff(
+      DatasetExpression left, DatasetExpression right, List<String> idColumns) {
+    return new DatasetExpression(left) {
+      @Override
+      public Dataset resolve(Map<String, Object> context) {
+        Set<List<Object>> rightKeys = new LinkedHashSet<>();
+        for (DataPoint point : right.resolve(context).getDataPoints()) {
+          rightKeys.add(idColumns.stream().map(point::get).collect(toList()));
+        }
+        List<DataPoint> result = new java.util.ArrayList<>();
+        Set<List<Object>> emitted = new LinkedHashSet<>();
+        for (DataPoint point : left.resolve(context).getDataPoints()) {
+          List<Object> key = idColumns.stream().map(point::get).collect(toList());
+          if (rightKeys.contains(key) || !emitted.add(key)) {
+            continue;
+          }
+          result.add(point);
+        }
+        return InMemoryDataset.ofDataPoints(result, getDataStructure());
+      }
+
+      @Override
+      public DataStructure getDataStructure() {
+        return left.getDataStructure();
+      }
+    };
+  }
+
+  @Override
+  public DatasetExpression executeExistsIn(
+      DatasetExpression left,
+      DatasetExpression right,
+      List<String> commonIdColumns,
+      String retain) {
+    DataStructure outputStructure = existsInStructure(left.getDataStructure());
+    String retainMode = retain == null ? "all" : retain;
+    return new DatasetExpression(left) {
+      @Override
+      public Dataset resolve(Map<String, Object> context) {
+        Set<List<Object>> rightKeys = new LinkedHashSet<>();
+        for (DataPoint point : right.resolve(context).getDataPoints()) {
+          rightKeys.add(commonIdColumns.stream().map(point::get).collect(toList()));
+        }
+        List<DataPoint> result = new java.util.ArrayList<>();
+        for (DataPoint point : left.resolve(context).getDataPoints()) {
+          List<Object> key = commonIdColumns.stream().map(point::get).collect(toList());
+          boolean exists = rightKeys.contains(key);
+          if ("true".equals(retainMode) && !exists) {
+            continue;
+          }
+          if ("false".equals(retainMode) && exists) {
+            continue;
+          }
+          DataPoint out = new DataPoint(outputStructure);
+          for (Component component : left.getIdentifiers()) {
+            out.set(component.getName(), point.get(component.getName()));
+          }
+          out.set(fr.insee.vtl.engine.utils.DefaultMeasureNames.BOOL_VAR, exists);
+          result.add(out);
+        }
+        return InMemoryDataset.ofDataPoints(result, outputStructure);
+      }
+
+      @Override
+      public DataStructure getDataStructure() {
+        return outputStructure;
+      }
+    };
+  }
+
+  private static DataStructure existsInStructure(DataStructure left) {
+    List<Component> components = new java.util.ArrayList<>(left.getIdentifiers());
+    components.add(
+        new Component(
+            fr.insee.vtl.engine.utils.DefaultMeasureNames.BOOL_VAR,
+            Boolean.class,
+            Dataset.Role.MEASURE));
+    return new DataStructure(components);
+  }
+
+  @Override
   public DatasetExpression executeAggr(
       DatasetExpression expression,
       List<String> groupBy,

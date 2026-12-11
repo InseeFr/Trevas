@@ -380,6 +380,97 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
   }
 
   @Override
+  public DatasetExpression executeIntersect(
+      List<DatasetExpression> datasets, List<String> idColumns) {
+    Map<String, Role> dataRoles = roleMap(datasets.get(0).getDataStructure());
+    Dataset<Row> result = asSparkDataset(datasets.get(0)).getSparkDataset();
+    Column[] idCols = idColumns.stream().map(SparkUtils::safeCol).toArray(Column[]::new);
+    for (int i = 1; i < datasets.size(); i++) {
+      Dataset<Row> rightIds =
+          asSparkDataset(datasets.get(i)).getSparkDataset().select(idCols).distinct();
+      result = result.join(rightIds, idColumns.toArray(new String[0]), "left_semi");
+    }
+    if (!idColumns.isEmpty()) {
+      result = result.dropDuplicates(idColumns.toArray(new String[0]));
+    }
+    return new SparkDatasetExpression(new SparkDataset(result, dataRoles), datasets.get(0));
+  }
+
+  private static Map<String, Role> roleMap(Structured.DataStructure structure) {
+    Map<String, Role> dataRoles = new LinkedHashMap<>();
+    for (String key : structure.keySet()) {
+      Component item = structure.get(key);
+      dataRoles.put(item.getName(), item.getRole());
+    }
+    return dataRoles;
+  }
+
+  private static Structured.DataStructure existsInStructure(Structured.DataStructure left) {
+    List<Component> components = new ArrayList<>(left.getIdentifiers());
+    components.add(
+        new Component(
+            fr.insee.vtl.engine.utils.DefaultMeasureNames.BOOL_VAR, Boolean.class, Role.MEASURE));
+    return new Structured.DataStructure(components);
+  }
+
+  @Override
+  public DatasetExpression executeSetDiff(
+      DatasetExpression left, DatasetExpression right, List<String> idColumns) {
+    Map<String, Role> dataRoles = roleMap(left.getDataStructure());
+    Dataset<Row> leftDs = asSparkDataset(left).getSparkDataset();
+    Column[] idCols = idColumns.stream().map(SparkUtils::safeCol).toArray(Column[]::new);
+    Dataset<Row> rightIds = asSparkDataset(right).getSparkDataset().select(idCols).distinct();
+    Dataset<Row> result = leftDs.join(rightIds, idColumns.toArray(new String[0]), "left_anti");
+    if (!idColumns.isEmpty()) {
+      result = result.dropDuplicates(idColumns.toArray(new String[0]));
+    }
+    return new SparkDatasetExpression(new SparkDataset(result, dataRoles), left);
+  }
+
+  @Override
+  public DatasetExpression executeExistsIn(
+      DatasetExpression left,
+      DatasetExpression right,
+      List<String> commonIdColumns,
+      String retain) {
+    String retainMode = retain == null ? "all" : retain;
+    Structured.DataStructure outputStructure = existsInStructure(left.getDataStructure());
+    Map<String, Role> dataRoles = roleMap(outputStructure);
+
+    Dataset<Row> leftDs = asSparkDataset(left).getSparkDataset();
+    Column[] commonCols = commonIdColumns.stream().map(SparkUtils::safeCol).toArray(Column[]::new);
+    Dataset<Row> rightIds =
+        asSparkDataset(right)
+            .getSparkDataset()
+            .select(commonCols)
+            .distinct()
+            .withColumn("__exists", lit(true));
+    Dataset<Row> joined = leftDs.join(rightIds, commonIdColumns.toArray(new String[0]), "left");
+
+    List<Column> selectCols = new ArrayList<>();
+    for (Component identifier : left.getIdentifiers()) {
+      selectCols.add(SparkUtils.safeCol(identifier.getName()));
+    }
+    selectCols.add(
+        coalesce(SparkUtils.safeCol("__exists"), lit(false))
+            .as(fr.insee.vtl.engine.utils.DefaultMeasureNames.BOOL_VAR));
+    Dataset<Row> result = joined.select(selectCols.toArray(new Column[0]));
+
+    if ("true".equals(retainMode)) {
+      result =
+          result.filter(
+              SparkUtils.safeCol(fr.insee.vtl.engine.utils.DefaultMeasureNames.BOOL_VAR)
+                  .equalTo(true));
+    } else if ("false".equals(retainMode)) {
+      result =
+          result.filter(
+              SparkUtils.safeCol(fr.insee.vtl.engine.utils.DefaultMeasureNames.BOOL_VAR)
+                  .equalTo(false));
+    }
+    return new SparkDatasetExpression(new SparkDataset(result, dataRoles), left);
+  }
+
+  @Override
   public DatasetExpression executeAggr(
       DatasetExpression dataset,
       List<String> groupBy,
