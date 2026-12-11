@@ -161,7 +161,7 @@ GENERAL_PRACT_NUTS3_2021 := BPE_NUTS3  [filter facility_type = "D201" and year =
 VTL script:
 
 ```vtl
-BPE_CENSUS_NUTS3_2021 <- inner_join(GENERAL_PRACT_NUTS3_2021, CENSUS_NUTS3_2021)
+BPE_CENSUS_NUTS3_2021 <- inner_join(GENERAL_PRACT_NUTS3_2021, CENSUS_NUTS3_2021 using nuts3, TIME_PERIOD)
                                 [calc pract_per_10000_inhabitants := nb / pop * 10000]
                                 [drop nb, pop];
 ```
