@@ -287,6 +287,10 @@ public class NumericFunctionsTest {
     assertThat(context.getAttribute("a")).isEqualTo(5D);
     engine.eval("c := sqrt(0);");
     assertThat(context.getAttribute("c")).isEqualTo(0D);
+    engine.eval("neg := sqrt(-1);");
+    assertThat(context.getAttribute("neg")).isNull();
+    engine.eval("nan := sqrt(0/0);");
+    assertThat(context.getAttribute("nan")).isNull();
 
     context.setAttribute("ds", DatasetSamples.ds1, ScriptContext.ENGINE_SCOPE);
     Object res = engine.eval("res := round(sqrt(ds[keep long1, double2]));");
@@ -298,8 +302,6 @@ public class NumericFunctionsTest {
             Map.of("id", "Franck", "long1", 10.0D, "double2", 10.0D));
     assertThat(((Dataset) res).getDataStructure().get("long1").getType()).isEqualTo(Double.class);
 
-    // TODO: refine message
-    //                .hasMessage("Sqrt operand has to be 0 or positive");
     assertThatThrownBy(
             () -> {
               engine.eval("e := sqrt(\"ko\");");
@@ -315,6 +317,8 @@ public class NumericFunctionsTest {
     assertThat(context.getAttribute("a")).isEqualTo(1D);
     engine.eval("b := mod(5, -2);");
     assertThat(context.getAttribute("b")).isEqualTo(-1D);
+    engine.eval("b2 := mod(-5, 2);");
+    assertThat(context.getAttribute("b2")).isEqualTo(1D);
     engine.eval("c := mod(8, 1);");
     assertThat(context.getAttribute("c")).isEqualTo(0D);
     engine.eval("d := mod(9, 0);");
@@ -386,18 +390,25 @@ public class NumericFunctionsTest {
     Object res = engine.eval("res := trunc(random(ds[keep long1], 200), 1);");
     assertThat(((Dataset) res).getDataStructure().get("long1").getType()).isEqualTo(Double.class);
 
-    assertThatThrownBy(
-            () -> {
-              engine.eval("f := random(1.2, 2);");
-            })
-        .isInstanceOf(FunctionNotFoundException.class)
-        .hasMessage("function 'random(Double, Long)' not found");
+    engine.eval("seedD := random(1.2, 2);");
+    assertThat(context.getAttribute("seedD")).isInstanceOf(Double.class);
     assertThatThrownBy(
             () -> {
               engine.eval("f := power(2.3, \"ko\");");
             })
         .isInstanceOf(FunctionNotFoundException.class)
         .hasMessage("function 'power(Double, String)' not found");
+  }
+
+  @Test
+  public void testRoundWithOmittedDecimals() throws ScriptException {
+    ScriptContext context = engine.getContext();
+    engine.eval("a := round(1.6);");
+    assertThat(context.getAttribute("a")).isEqualTo(2D);
+    engine.eval("b := round(1.6, _);");
+    assertThat(context.getAttribute("b")).isEqualTo(2D);
+    engine.eval("c := trunc(1.6, _);");
+    assertThat(context.getAttribute("c")).isEqualTo(1D);
   }
 
   @Test

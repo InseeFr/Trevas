@@ -49,10 +49,12 @@ public final class NumericFunctionsProvider {
     if (value == null) {
       return null;
     }
-    if (value.doubleValue() < 0) {
-      throw new IllegalArgumentException("operand has to be 0 or positive");
+    double v = value.doubleValue();
+    // VTL / BdI: null for negative or NaN (not an error).
+    if (Double.isNaN(v) || v < 0) {
+      return null;
     }
-    return Math.sqrt(value.doubleValue());
+    return Math.sqrt(v);
   }
 
   public static Double round(Number value, Long decimal) {
@@ -83,10 +85,17 @@ public final class NumericFunctionsProvider {
     if (left == null || right == null) {
       return null;
     }
-    if (right.doubleValue() == 0) {
-      return left.doubleValue();
+    double l = left.doubleValue();
+    double r = right.doubleValue();
+    if (Double.isNaN(l) || Double.isNaN(r)) {
+      return null;
     }
-    return (left.doubleValue() % right.doubleValue()) * (right.doubleValue() < 0 ? -1 : 1);
+    // VTL: return dividend when divisor is 0; remainder has the sign of the divisor
+    // (floor-modulo), e.g. mod(5,-2) = -1, mod(-5,2) = 1.
+    if (r == 0) {
+      return l;
+    }
+    return l - r * Math.floor(l / r);
   }
 
   public static Double power(Number left, Number right) {
@@ -106,6 +115,14 @@ public final class NumericFunctionsProvider {
       res = random.nextDouble();
     }
     return res;
+  }
+
+  /** Seed may arrive as number (Double) from the engine; truncate toward zero like a cast. */
+  public static Double random(Double left, Long right) {
+    if (left == null) {
+      return random((Long) null, right);
+    }
+    return random(left.longValue(), right);
   }
 
   public static Double log(Number operand, Number base) {
@@ -130,7 +147,11 @@ public final class NumericFunctionsProvider {
     functions.put("trunc", List.of(Fun.toMethod(NumericFunctionsProvider::trunc)));
     functions.put("mod", List.of(Fun.toMethod(NumericFunctionsProvider::mod)));
     functions.put("power", List.of(Fun.toMethod(NumericFunctionsProvider::power)));
-    functions.put("random", List.of(Fun.toMethod(NumericFunctionsProvider::random)));
+    functions.put(
+        "random",
+        List.of(
+            Fun.<Long, Long>toMethod(NumericFunctionsProvider::random),
+            Fun.<Double, Long>toMethod(NumericFunctionsProvider::random)));
     functions.put("log", List.of(Fun.toMethod(NumericFunctionsProvider::log)));
     return functions;
   }
