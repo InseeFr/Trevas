@@ -61,7 +61,30 @@ public class TimeFunctionsVisitor extends VtlBaseVisitor<ResolvableExpression> {
 
   @Override
   public ResolvableExpression visitPeriodAtom(VtlParser.PeriodAtomContext ctx) {
-    return invokeUnary("period_indicator", ctx.expr(), ctx);
+    try {
+      return TimeExecutor.periodIndicator(
+          ctx, expressionVisitor, processingEngine, genericFunctionsVisitor);
+    } catch (VtlScriptException e) {
+      throw new VtlRuntimeException(e);
+    }
+  }
+
+  @Override
+  public ResolvableExpression visitFillTimeAtom(VtlParser.FillTimeAtomContext ctx) {
+    try {
+      return TimeExecutor.fillTimeSeries(ctx, expressionVisitor);
+    } catch (VtlScriptException e) {
+      throw new VtlRuntimeException(e);
+    }
+  }
+
+  @Override
+  public ResolvableExpression visitTimeAggAtom(VtlParser.TimeAggAtomContext ctx) {
+    try {
+      return TimeExecutor.timeAgg(ctx, expressionVisitor, genericFunctionsVisitor);
+    } catch (VtlScriptException e) {
+      throw new VtlRuntimeException(e);
+    }
   }
 
   @Override

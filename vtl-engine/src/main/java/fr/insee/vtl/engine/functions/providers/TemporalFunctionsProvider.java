@@ -1,6 +1,7 @@
 package fr.insee.vtl.engine.functions.providers;
 
 import com.github.hervian.reflection.Fun;
+import fr.insee.vtl.model.time.SdmxTimePeriods;
 import java.lang.reflect.Method;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -114,10 +115,15 @@ public final class TemporalFunctionsProvider {
   }
 
   public static PeriodDuration period_indicator(Interval timePeriod) {
-    if (timePeriod == null) {
+    return SdmxTimePeriods.periodIndicator(timePeriod);
+  }
+
+  /** Rolls a time period up to another frequency ({@code time_agg("A")}). */
+  public static Interval time_agg(Interval period, String periodIndTo) {
+    if (period == null || periodIndTo == null) {
       return null;
     }
-    return PeriodDuration.between(timePeriod.getStart(), timePeriod.getEnd());
+    return SdmxTimePeriods.aggregateTo(period, periodIndTo);
   }
 
   // --- Extract time period (VTL getyear / getmonth / dayofmonth / dayofyear) ---
@@ -196,11 +202,18 @@ public final class TemporalFunctionsProvider {
   }
 
   public static Long datediff(Instant from, Interval to) {
-    return datediff(from, lastDayOfPeriod(to));
+    if (from == null || to == null) {
+      return null;
+    }
+    // days from date to last day of period (VTL / TCK)
+    return ChronoUnit.DAYS.between(toLocalDate(from), toLocalDate(lastDayOfPeriod(to)));
   }
 
   public static Long datediff(Interval from, Instant to) {
-    return datediff(lastDayOfPeriod(from), to);
+    if (from == null || to == null) {
+      return null;
+    }
+    return ChronoUnit.DAYS.between(toLocalDate(lastDayOfPeriod(from)), toLocalDate(to));
   }
 
   public static Long datediff(Interval from, Interval to) {
@@ -335,11 +348,7 @@ public final class TemporalFunctionsProvider {
     if (time == null || n == null) {
       return null;
     }
-    OffsetDateTime from = time.getStart().atOffset(ZoneOffset.UTC);
-    OffsetDateTime to = time.getEnd().atOffset(ZoneOffset.UTC);
-    var dur = PeriodDuration.between(from, to).multipliedBy(n.intValue());
-    return Interval.of(
-        from.plus(dur.getPeriod()).toInstant(), to.plus(dur.getPeriod()).toInstant());
+    return SdmxTimePeriods.shift(time, n);
   }
 
   /**
@@ -483,6 +492,8 @@ public final class TemporalFunctionsProvider {
     functions.put(
         "period_indicator",
         List.of(Fun.<Interval>toMethod(TemporalFunctionsProvider::period_indicator)));
+    functions.put(
+        "time_agg", List.of(Fun.<Interval, String>toMethod(TemporalFunctionsProvider::time_agg)));
     functions.put(
         "getyear",
         List.of(

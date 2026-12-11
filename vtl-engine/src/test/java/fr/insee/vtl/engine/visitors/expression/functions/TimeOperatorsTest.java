@@ -159,10 +159,15 @@ public class TimeOperatorsTest {
   public void periodIndicatorOnInterval() throws ScriptException {
     engine.put("p", Interval.parse("2020-01-01T00:00:00Z/2021-01-01T00:00:00Z"));
     engine.eval("r := period_indicator(p);");
-    assertThat(engine.get("r"))
-        .isEqualTo(
-            PeriodDuration.between(
-                Instant.parse("2020-01-01T00:00:00Z"), Instant.parse("2021-01-01T00:00:00Z")));
+    assertThat(engine.get("r")).isEqualTo(PeriodDuration.parse("P1Y"));
+  }
+
+  @Test
+  public void castDurationIndicatorCodes() throws ScriptException {
+    engine.eval("a := cast(\"A\", duration);");
+    engine.eval("q := cast(\"Q\", duration);");
+    assertThat(engine.get("a")).isEqualTo(PeriodDuration.parse("P1Y"));
+    assertThat(engine.get("q")).isEqualTo(PeriodDuration.parse("P3M"));
   }
 
   @Test
