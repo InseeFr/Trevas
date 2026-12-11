@@ -279,6 +279,58 @@ public class InMemoryProcessingEngine implements ProcessingEngine {
   }
 
   @Override
+  public DatasetExpression executeExistsIn(
+      DatasetExpression left,
+      DatasetExpression right,
+      List<String> commonIdColumns,
+      String retain) {
+    DataStructure outputStructure = existsInStructure(left.getDataStructure());
+    String retainMode = retain == null ? "all" : retain;
+    return new DatasetExpression(left) {
+      @Override
+      public Dataset resolve(Map<String, Object> context) {
+        Set<List<Object>> rightKeys = new LinkedHashSet<>();
+        for (DataPoint point : right.resolve(context).getDataPoints()) {
+          rightKeys.add(commonIdColumns.stream().map(point::get).collect(toList()));
+        }
+        List<DataPoint> result = new java.util.ArrayList<>();
+        for (DataPoint point : left.resolve(context).getDataPoints()) {
+          List<Object> key = commonIdColumns.stream().map(point::get).collect(toList());
+          boolean exists = rightKeys.contains(key);
+          if ("true".equals(retainMode) && !exists) {
+            continue;
+          }
+          if ("false".equals(retainMode) && exists) {
+            continue;
+          }
+          DataPoint out = new DataPoint(outputStructure);
+          for (Component component : left.getIdentifiers()) {
+            out.set(component.getName(), point.get(component.getName()));
+          }
+          out.set(fr.insee.vtl.engine.utils.DefaultMeasureNames.BOOL_VAR, exists);
+          result.add(out);
+        }
+        return InMemoryDataset.ofDataPoints(result, outputStructure);
+      }
+
+      @Override
+      public DataStructure getDataStructure() {
+        return outputStructure;
+      }
+    };
+  }
+
+  private static DataStructure existsInStructure(DataStructure left) {
+    List<Component> components = new java.util.ArrayList<>(left.getIdentifiers());
+    components.add(
+        new Component(
+            fr.insee.vtl.engine.utils.DefaultMeasureNames.BOOL_VAR,
+            Boolean.class,
+            Dataset.Role.MEASURE));
+    return new DataStructure(components);
+  }
+
+  @Override
   public DatasetExpression executeAggr(
       DatasetExpression expression,
       List<String> groupBy,

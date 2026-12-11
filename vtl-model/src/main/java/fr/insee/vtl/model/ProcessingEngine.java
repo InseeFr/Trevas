@@ -76,6 +76,19 @@ public interface ProcessingEngine {
       DatasetExpression left, DatasetExpression right, List<String> idColumns);
 
   /**
+   * Build {@code exists_in} result: left identifiers + {@code bool_var}, optionally filtered by
+   * retain.
+   *
+   * @param commonIdColumns identifier names shared for the membership test
+   * @param retain {@code null}/{@code "all"} keep all rows; {@code "true"}/{@code "false"} filter
+   */
+  DatasetExpression executeExistsIn(
+      DatasetExpression left,
+      DatasetExpression right,
+      List<String> commonIdColumns,
+      String retain);
+
+  /**
    * Execute an aggregate transformations on the dataset expression.
    *
    * <p>Produces grouped rows and aggregated column values only. VTL roles and attribute propagation
