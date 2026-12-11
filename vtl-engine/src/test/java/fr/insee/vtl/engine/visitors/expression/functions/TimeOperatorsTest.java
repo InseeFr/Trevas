@@ -73,7 +73,7 @@ public class TimeOperatorsTest {
 
   @Test
   public void datediffWithTimePeriodUsesLastDay() throws ScriptException {
-    // 2020Q2 as [2020-04-01, 2020-07-01) → last day 2020-06-30
+    // 2020Q2 as [2020-04-01, 2020-07-01) -> last day 2020-06-30
     engine.put("d_from", Instant.parse("2019-01-01T00:00:00Z"));
     engine.put("d_to", Interval.parse("2020-04-01T00:00:00Z/2020-07-01T00:00:00Z"));
     engine.eval("r := datediff(d_from, d_to);");
@@ -163,5 +163,12 @@ public class TimeOperatorsTest {
         .isEqualTo(
             PeriodDuration.between(
                 Instant.parse("2020-01-01T00:00:00Z"), Instant.parse("2021-01-01T00:00:00Z")));
+  }
+
+  @Test
+  public void castSdmxQuarterToTimePeriod() throws ScriptException {
+    engine.eval("p := cast(\"2020Q2\", time_period);");
+    assertThat(engine.get("p"))
+        .isEqualTo(Interval.parse("2020-04-01T00:00:00Z/2020-07-01T00:00:00Z"));
   }
 }

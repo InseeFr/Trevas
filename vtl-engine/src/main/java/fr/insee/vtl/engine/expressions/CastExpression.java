@@ -6,6 +6,7 @@ import fr.insee.vtl.engine.exceptions.VtlRuntimeException;
 import fr.insee.vtl.model.Positioned;
 import fr.insee.vtl.model.ResolvableExpression;
 import fr.insee.vtl.model.exceptions.VtlScriptException;
+import fr.insee.vtl.model.time.SdmxTimePeriods;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -313,11 +314,14 @@ public class CastExpression extends ResolvableExpression {
               context -> {
                 try {
                   String value = (String) expr.tryCast(String.class).resolve(context);
-                  return Interval.parse(value);
+                  if (value == null) {
+                    return null;
+                  }
+                  return SdmxTimePeriods.parse(value, mask);
                 } catch (Exception e) {
                   throw new VtlRuntimeException(
                       new CastException(
-                          "Failed to cast string to interval", e, CastExpression.this));
+                          "Failed to cast string to time_period", e, CastExpression.this));
                 }
               });
     } else {

@@ -86,6 +86,13 @@ public class GenericFunctionsTest {
     assertThat(p3).isInstanceOf(Interval.class);
     assertThat((Interval) p3)
         .isEqualTo(Interval.parse("2007-03-01T13:00:00Z/2008-05-11T15:30:00Z"));
+
+    // SDMX period codes (#105)
+    engine.eval("p4 := cast(\"2020Q2\", time_period);");
+    var p4 = engine.getContext().getAttribute("p4");
+    assertThat(p4).isInstanceOf(Interval.class);
+    assertThat((Interval) p4)
+        .isEqualTo(Interval.parse("2020-04-01T00:00:00Z/2020-07-01T00:00:00Z"));
   }
 
   @Test
@@ -94,8 +101,10 @@ public class GenericFunctionsTest {
     ScriptContext context = engine.getContext();
     context.setAttribute("p124", period, ScriptContext.ENGINE_SCOPE);
 
-    // SPEC-4878
-    // engine.eval("d1 := cast(\"2012Q1\", time_period , \"YYYY\\Qq\");");
+    // SPEC-4878 / #105
+    engine.eval("q1 := cast(\"2012Q1\", time_period , \"YYYY\\Qq\");");
+    assertThat((Interval) context.getAttribute("q1"))
+        .isEqualTo(Interval.parse("2012-01-01T00:00:00Z/2012-04-01T00:00:00Z"));
 
     // SPEC-4879
     engine.eval("d1 := cast(\"2012-12-23\", date, \"YYYY-MM-DD\");");
