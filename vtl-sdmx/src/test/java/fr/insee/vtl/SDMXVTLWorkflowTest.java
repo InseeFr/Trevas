@@ -16,6 +16,7 @@ import javax.script.ScriptEngine;
 import javax.script.ScriptEngineManager;
 import org.apache.spark.sql.SparkSession;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 public class SDMXVTLWorkflowTest {
@@ -33,6 +34,7 @@ public class SDMXVTLWorkflowTest {
   }
 
   @Test
+  @Disabled("Temporary: registry.sdmx.io often returns 503")
   void testRefFromRepo() {
 
     String url =
