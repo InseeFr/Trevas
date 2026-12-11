@@ -113,11 +113,39 @@ public final class TemporalFunctionsProvider {
   }
 
   public static Interval timeshift(Interval time, Long n) {
+    if (time == null || n == null) {
+      return null;
+    }
     OffsetDateTime from = time.getStart().atOffset(ZoneOffset.UTC);
     OffsetDateTime to = time.getEnd().atOffset(ZoneOffset.UTC);
     var dur = PeriodDuration.between(from, to).multipliedBy(n.intValue());
     return Interval.of(
         from.plus(dur.getPeriod()).toInstant(), to.plus(dur.getPeriod()).toInstant());
+  }
+
+  /**
+   * Shift a {@code date}-like Instant. Without an explicit series period (see {@link Interval}
+   * overload), use a one-day period.
+   */
+  public static Instant timeshift(Instant time, Long n) {
+    if (time == null || n == null) {
+      return null;
+    }
+    return timeshift(Interval.of(time, java.time.Duration.ofDays(1)), n).getStart();
+  }
+
+  public static OffsetDateTime timeshift(OffsetDateTime time, Long n) {
+    if (time == null || n == null) {
+      return null;
+    }
+    return time.plusDays(n);
+  }
+
+  public static ZonedDateTime timeshift(ZonedDateTime time, Long n) {
+    if (time == null || n == null) {
+      return null;
+    }
+    return time.plusDays(n);
   }
 
   public static ZonedDateTime at_zone(Instant op, String zone) {
@@ -216,7 +244,13 @@ public final class TemporalFunctionsProvider {
         List.of(
             Fun.<PeriodDuration, Long>toMethod(TemporalFunctionsProvider::multiplication),
             Fun.<Long, PeriodDuration>toMethod(TemporalFunctionsProvider::multiplication)));
-    functions.put("timeshift", List.of(Fun.toMethod(TemporalFunctionsProvider::timeshift)));
+    functions.put(
+        "timeshift",
+        List.of(
+            Fun.<Interval, Long>toMethod(TemporalFunctionsProvider::timeshift),
+            Fun.<Instant, Long>toMethod(TemporalFunctionsProvider::timeshift),
+            Fun.<OffsetDateTime, Long>toMethod(TemporalFunctionsProvider::timeshift),
+            Fun.<ZonedDateTime, Long>toMethod(TemporalFunctionsProvider::timeshift)));
     functions.put(
         "truncate_time",
         List.of(
