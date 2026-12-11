@@ -248,8 +248,13 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
   private Dataset<Row> executeCalcEvaluated(
       Dataset<Row> interpreted, Map<String, ResolvableExpression> expressions) {
     var columnNames = Set.of(interpreted.columns());
+    // Preserve vtlType metadata on nested struct fields (Spark struct() drops it otherwise,
+    // so Duration/Interval columns would fall back to String in SparkRowMap).
     Column structColumns =
-        struct(columnNames.stream().map(colName -> col(colName)).toArray(Column[]::new));
+        struct(
+            java.util.Arrays.stream(interpreted.schema().fields())
+                .map(field -> col(field.name()).as(field.name(), field.metadata()))
+                .toArray(Column[]::new));
     for (var name : expressions.keySet()) {
       // Ignore the columns that already exist.
       if (columnNames.contains(name)) {
@@ -283,7 +288,9 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
     for (String name : expressionStrings.keySet()) {
       try {
         String expression = expressionStrings.get(name);
-        if (expression == null) continue;
+        if (expression == null || !isSparkSqlSafeCalcExpression(expression)) {
+          continue;
+        }
         result = result.withColumn(name, expr(expression));
       } catch (Exception e) {
         // Silently ignore expressions that Spark SQL cannot interpret directly.
@@ -291,6 +298,28 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
       }
     }
     return result;
+  }
+
+  /**
+   * Spark SQL reuses some VTL names with different semantics (e.g. {@code datediff} arg order).
+   * Skip those so {@link #executeCalcEvaluated} runs the Trevas natives instead.
+   */
+  private static boolean isSparkSqlSafeCalcExpression(String expression) {
+    String lower = expression.toLowerCase(java.util.Locale.ROOT);
+    return !lower.contains("datediff")
+        && !lower.contains("dateadd")
+        && !lower.contains("period_indicator")
+        && !lower.contains("timeshift")
+        && !lower.contains("time_agg")
+        && !lower.contains("getyear")
+        && !lower.contains("getmonth")
+        && !lower.contains("dayofyear")
+        && !lower.contains("dayofmonth")
+        && !lower.contains("daytoyear")
+        && !lower.contains("daytomonth")
+        && !lower.contains("yeartoday")
+        && !lower.contains("monthtoday")
+        && !lower.contains("fill_time_series");
   }
 
   @Override
