@@ -84,13 +84,13 @@ public class TemporalTest {
     ((Dataset) engine.get("res")).getDataAsMap().forEach(System.out::println);
     assertThat(((Dataset) engine.get("res")).getDataAsList())
         .containsExactly(
-            List.of("A", Instant.parse("2010-01-01T00:00:00Z"), "foo", 2L),
-            List.of("A", Instant.parse("2011-01-01T00:00:00Z"), "foo", 5L),
-            List.of("A", Instant.parse("2012-01-01T00:00:00Z"), "foo", -3L),
-            List.of("A", Instant.parse("2013-01-01T00:00:00Z"), "foo", 9L),
-            List.of("B", Instant.parse("2010-01-01T00:00:00Z"), "foo", 4L),
-            List.of("B", Instant.parse("2011-01-01T00:00:00Z"), "foo", -8L),
-            List.of("B", Instant.parse("2012-01-01T00:00:00Z"), "foo", 0L),
-            List.of("B", Instant.parse("2013-01-01T00:00:00Z"), "foo", 6L));
+            List.of("A", Instant.parse("2010-01-01T00:00:00Z"), 2L, "foo"),
+            List.of("A", Instant.parse("2011-01-01T00:00:00Z"), 5L, "foo"),
+            List.of("A", Instant.parse("2012-01-01T00:00:00Z"), -3L, "foo"),
+            List.of("A", Instant.parse("2013-01-01T00:00:00Z"), 9L, "foo"),
+            List.of("B", Instant.parse("2010-01-01T00:00:00Z"), 4L, "foo"),
+            List.of("B", Instant.parse("2011-01-01T00:00:00Z"), -8L, "foo"),
+            List.of("B", Instant.parse("2012-01-01T00:00:00Z"), 0L, "foo"),
+            List.of("B", Instant.parse("2013-01-01T00:00:00Z"), 6L, "foo"));
   }
 }

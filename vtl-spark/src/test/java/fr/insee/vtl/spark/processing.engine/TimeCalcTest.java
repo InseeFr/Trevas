@@ -91,9 +91,6 @@ public class TimeCalcTest {
     assertThat(engine.get("p"))
         .isEqualTo(Interval.parse("2020-04-01T00:00:00Z/2020-07-01T00:00:00Z"));
     engine.eval("ind := period_indicator(p);");
-    assertThat(engine.get("ind"))
-        .isEqualTo(
-            PeriodDuration.between(
-                Instant.parse("2020-04-01T00:00:00Z"), Instant.parse("2020-07-01T00:00:00Z")));
+    assertThat(engine.get("ind")).isEqualTo(PeriodDuration.parse("P3M"));
   }
 }

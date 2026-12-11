@@ -306,6 +306,18 @@ public class SparkDataset implements Dataset {
       if (v instanceof java.sql.Timestamp ts) {
         return ts.toInstant();
       }
+      if (v instanceof String s) {
+        try {
+          return Instant.parse(s);
+        } catch (RuntimeException ignored) {
+          // fall through
+        }
+        try {
+          return LocalDate.parse(s).atStartOfDay().toInstant(java.time.ZoneOffset.UTC);
+        } catch (RuntimeException ignored) {
+          return s;
+        }
+      }
       return v;
     }
     if (v instanceof String s) {
@@ -314,17 +326,15 @@ public class SparkDataset implements Dataset {
         return parsed != null ? parsed : s;
       }
       if (PeriodDuration.class.equals(type)) {
-        try {
-          return PeriodDuration.parse(s).normalizedYears().normalizedStandardDays();
-        } catch (RuntimeException ignored) {
-          return s;
-        }
+        PeriodDuration parsed = SdmxTimePeriods.tryParseDuration(s);
+        return parsed != null ? parsed : s;
       }
       if (OffsetDateTime.class.equals(type)) {
         try {
           return OffsetDateTime.parse(s);
         } catch (RuntimeException ignored) {
-          return s;
+          Interval period = SdmxTimePeriods.tryParse(s);
+          return period != null ? period : s;
         }
       }
     }
