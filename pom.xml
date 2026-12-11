@@ -74,28 +74,28 @@
     <properties>
         <jdk.version>17</jdk.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <jacoco.version>0.8.15</jacoco.version>
+        <jacoco.version>0.8.16</jacoco.version>
         <sonar.coverage.jacoco.xmlReportPaths>
             ${project.basedir}/coverage/target/site/jacoco-aggregate/jacoco.xml
         </sonar.coverage.jacoco.xmlReportPaths>
         <!-- Published Spark integrations: bump here only (CI spark-matrix exercises both). -->
-        <spark3.version>3.5.8</spark3.version>
+        <spark3.version>3.5.10</spark3.version>
         <spark3.scala.binary>2.12</spark3.scala.binary>
-        <spark4.version>4.0.0</spark4.version>
+        <spark4.version>4.3.0</spark4.version>
         <spark4.scala.binary>2.13</spark4.scala.binary>
         <!-- Unshaded org.antlr.v4.runtime for Spark 3.5 / vtl-antlr shade source (ATN v3). -->
         <antlr4.version>4.9.3</antlr4.version>
         <!-- Spark 4.0 SQL parser (ATN v4); do not apply reactor-wide — override in vtl-spark4 only. -->
-        <antlr4.spark4.version>4.13.1</antlr4.spark4.version>
+        <antlr4.spark4.version>4.13.2</antlr4.spark4.version>
         <!-- Third-party library versions (modules inherit via dependencyManagement). -->
-        <jackson-bom.version>2.22.0</jackson-bom.version>
+        <jackson-bom.version>2.23.0</jackson-bom.version>
         <!-- Spark 3.5.8 bundles Jackson 2.15.x; override in spark3-tests / coverage (default TCK). -->
         <jackson-bom.spark3.version>2.15.4</jackson-bom.spark3.version>
         <jena.version>5.6.0</jena.version>
         <jgrapht.version>1.5.3</jgrapht.version>
-        <h2.version>2.4.240</h2.version>
-        <threeten-extra.version>1.10.0</threeten-extra.version>
-        <commons-lang3.version>3.20.0</commons-lang3.version>
+        <h2.version>2.5.252</h2.version>
+        <threeten-extra.version>1.11.0</threeten-extra.version>
+        <commons-lang3.version>3.22.0</commons-lang3.version>
         <commons-text.version>1.15.0</commons-text.version>
         <safety-mirror.version>4.0.1</safety-mirror.version>
         <supercsv.version>2.4.0</supercsv.version>
@@ -283,7 +283,7 @@
             <plugin>
                 <groupId>com.diffplug.spotless</groupId>
                 <artifactId>spotless-maven-plugin</artifactId>
-                <version>3.7.0</version>
+                <version>3.12.0</version>
                 <executions>
                     <execution>
                         <goals>
@@ -304,7 +304,7 @@
                 <!-- Require minimum Java and Maven versions. -->
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-enforcer-plugin</artifactId>
-                <version>3.6.3</version>
+                <version>3.7.0</version>
                 <executions>
                     <execution>
                         <id>enforce</id>
@@ -327,7 +327,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.5.4</version>
+                <version>3.6.1</version>
                 <configuration>
                     <!-- Sets the VM argument line used when unit tests are run. -->
                     <!-- Suppress UnresolvedMavenProperty. -->
@@ -373,7 +373,7 @@
             <plugin>
                 <groupId>org.sonarsource.scanner.maven</groupId>
                 <artifactId>sonar-maven-plugin</artifactId>
-                <version>5.5.0.6356</version>
+                <version>5.9.0.7382</version>
             </plugin>
         </plugins>
         <pluginManagement>
@@ -381,7 +381,7 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-compiler-plugin</artifactId>
-                    <version>3.15.0</version>
+                    <version>3.16.0</version>
                     <configuration>
                         <release>${jdk.version}</release>
                         <testRelease>${jdk.version}</testRelease>
@@ -390,12 +390,12 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-surefire-plugin</artifactId>
-                    <version>3.5.4</version>
+                    <version>3.6.1</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-jar-plugin</artifactId>
-                    <version>3.4.2</version>
+                    <version>3.5.1</version>
                 </plugin>
             </plugins>
         </pluginManagement>
@@ -461,7 +461,7 @@
                     <plugin>
                         <groupId>org.sonatype.central</groupId>
                         <artifactId>central-publishing-maven-plugin</artifactId>
-                        <version>0.10.0</version>
+                        <version>0.12.0</version>
                         <extensions>true</extensions>
                         <configuration>
                             <publishingServerId>central</publishingServerId>
