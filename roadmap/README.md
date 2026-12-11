@@ -100,7 +100,6 @@ Many are 2024 “Needs more information” or labelled `TCK issue`. Prefer closi
 | [#332](https://github.com/InseeFr/Trevas/issues/332) Calculation accuracies | Float noise; often TCK tolerance |
 | [#334](https://github.com/InseeFr/Trevas/issues/334) Regex syntax | Java vs VTL patterns |
 | [#336](https://github.com/InseeFr/Trevas/issues/336) Key projection | Needs repro |
-| [#337](https://github.com/InseeFr/Trevas/issues/337) NaNs | Needs repro |
 
 ## S progress (2026-12-11)
 
@@ -108,6 +107,12 @@ Implemented on branch `fix/s-issues-numeric-temporal` (no GH issue closes from t
 #407, #408, #340, #341, #335.
 
 Left aside (not code / not actionable here): #238 (external SDMX.org page), #327 (needs repro).
+
+### Follow-up (2026-12-11)
+
+| Issue | Notes |
+| --- | --- |
+| [#337](https://github.com/InseeFr/Trevas/issues/337) NaNs | Done on `fix/337-nans`: map NaN/±Infinity → `null` (BdI-style; `/0` and `0/0` included). VTL runtime-error-on-`/0` not chosen — same null policy as #341. |
 
 ## M progress (2026-12-11)
 

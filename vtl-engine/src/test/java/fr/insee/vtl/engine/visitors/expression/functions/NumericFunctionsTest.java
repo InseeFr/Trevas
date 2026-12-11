@@ -190,6 +190,11 @@ public class NumericFunctionsTest {
     engine.eval("d := ln(0.5);");
     assertThat(((Double) context.getAttribute("d")))
         .isCloseTo(-0.69D, Percentage.withPercentage(1));
+    // #337: ln of non-positive yields null (IEEE -Inf / NaN), not a NaN scalar.
+    engine.eval("ln_zero := ln(0);");
+    assertThat(context.getAttribute("ln_zero")).isNull();
+    engine.eval("ln_neg := ln(-1);");
+    assertThat(context.getAttribute("ln_neg")).isNull();
 
     context.setAttribute("ds", DatasetSamples.ds2, ScriptContext.ENGINE_SCOPE);
     Object res = engine.eval("res := floor(ln(abs(ds[keep double1])));");
@@ -355,6 +360,9 @@ public class NumericFunctionsTest {
     assertThat(context.getAttribute("d")).isEqualTo(0.2D);
     engine.eval("e := power(-5, 3);");
     assertThat(context.getAttribute("e")).isEqualTo(-125D);
+    // #337: undefined real power (e.g. (-1)^0.5) → null, not NaN.
+    engine.eval("pow_nan := power(-1, 0.5);");
+    assertThat(context.getAttribute("pow_nan")).isNull();
 
     context.setAttribute("ds", DatasetSamples.ds1, ScriptContext.ENGINE_SCOPE);
     Object res = engine.eval("res := trunc(power(ds[keep long1, double2], 2), 1);");

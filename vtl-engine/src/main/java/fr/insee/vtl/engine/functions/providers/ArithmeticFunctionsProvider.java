@@ -1,6 +1,7 @@
 package fr.insee.vtl.engine.functions.providers;
 
 import com.github.hervian.reflection.Fun;
+import fr.insee.vtl.engine.utils.FiniteDoubles;
 import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
@@ -18,7 +19,7 @@ public final class ArithmeticFunctionsProvider {
     if (valueA == null || valueB == null) {
       return null;
     }
-    return valueA + valueB;
+    return FiniteDoubles.orNull(valueA + valueB);
   }
 
   public static Double addition(Double valueA, Long valueB) {
@@ -29,7 +30,7 @@ public final class ArithmeticFunctionsProvider {
     if (valueA == null || valueB == null) {
       return null;
     }
-    return valueA + valueB;
+    return FiniteDoubles.orNull(valueA + valueB);
   }
 
   public static Long subtraction(Long valueA, Long valueB) {
@@ -43,21 +44,21 @@ public final class ArithmeticFunctionsProvider {
     if (valueA == null || valueB == null) {
       return null;
     }
-    return valueA - valueB;
+    return FiniteDoubles.orNull(valueA - valueB);
   }
 
   public static Double subtraction(Double valueA, Long valueB) {
     if (valueA == null || valueB == null) {
       return null;
     }
-    return valueA - valueB.doubleValue();
+    return FiniteDoubles.orNull(valueA - valueB.doubleValue());
   }
 
   public static Double subtraction(Double valueA, Double valueB) {
     if (valueA == null || valueB == null) {
       return null;
     }
-    return valueA - valueB;
+    return FiniteDoubles.orNull(valueA - valueB);
   }
 
   public static String concat(String valueA, String valueB) {
@@ -78,7 +79,7 @@ public final class ArithmeticFunctionsProvider {
     if (valueA == null || valueB == null) {
       return null;
     }
-    return valueA.doubleValue() * valueB;
+    return FiniteDoubles.orNull(valueA.doubleValue() * valueB);
   }
 
   public static Double multiplication(Double valueA, Long valueB) {
@@ -89,35 +90,47 @@ public final class ArithmeticFunctionsProvider {
     if (valueA == null || valueB == null) {
       return null;
     }
-    return valueA * valueB;
+    return FiniteDoubles.orNull(valueA * valueB);
   }
 
   public static Double division(Long valueA, Double valueB) {
     if (valueA == null || valueB == null) {
       return null;
     }
-    return valueA.doubleValue() / valueB;
+    if (valueB == 0.0) {
+      return null;
+    }
+    return FiniteDoubles.orNull(valueA.doubleValue() / valueB);
   }
 
   public static Double division(Double valueA, Long valueB) {
     if (valueA == null || valueB == null) {
       return null;
     }
-    return valueA / valueB.doubleValue();
+    if (valueB == 0L) {
+      return null;
+    }
+    return FiniteDoubles.orNull(valueA / valueB.doubleValue());
   }
 
   public static Double division(Long valueA, Long valueB) {
     if (valueA == null || valueB == null) {
       return null;
     }
-    return ((double) valueA / valueB);
+    if (valueB == 0L) {
+      return null;
+    }
+    return FiniteDoubles.orNull((double) valueA / valueB);
   }
 
   public static Double division(Double valueA, Double valueB) {
     if (valueA == null || valueB == null) {
       return null;
     }
-    return valueA / valueB;
+    if (valueB == 0.0) {
+      return null;
+    }
+    return FiniteDoubles.orNull(valueA / valueB);
   }
 
   public Map<String, List<Method>> getFunctions() {
