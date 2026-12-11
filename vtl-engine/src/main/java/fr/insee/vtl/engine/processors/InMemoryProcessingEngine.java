@@ -203,6 +203,51 @@ public class InMemoryProcessingEngine implements ProcessingEngine {
     };
   }
 
+
+  @Override
+  public DatasetExpression executeIntersect(
+      List<DatasetExpression> datasets, List<String> idColumns) {
+    return new DatasetExpression(datasets.get(0)) {
+      @Override
+      public Dataset resolve(Map<String, Object> context) {
+        List<Set<List<Object>>> otherKeys = new java.util.ArrayList<>();
+        for (int i = 1; i < datasets.size(); i++) {
+          Set<List<Object>> keys = new LinkedHashSet<>();
+          for (DataPoint point : datasets.get(i).resolve(context).getDataPoints()) {
+            keys.add(idColumns.stream().map(point::get).collect(toList()));
+          }
+          otherKeys.add(keys);
+        }
+        List<DataPoint> result = new java.util.ArrayList<>();
+        Set<List<Object>> emitted = new LinkedHashSet<>();
+        for (DataPoint point : datasets.get(0).resolve(context).getDataPoints()) {
+          List<Object> key = idColumns.stream().map(point::get).collect(toList());
+          if (emitted.contains(key)) {
+            continue;
+          }
+          boolean inAll = true;
+          for (Set<List<Object>> keys : otherKeys) {
+            if (!keys.contains(key)) {
+              inAll = false;
+              break;
+            }
+          }
+          if (inAll) {
+            emitted.add(key);
+            result.add(point);
+          }
+        }
+        return InMemoryDataset.ofDataPoints(result, getDataStructure());
+      }
+
+      @Override
+      public DataStructure getDataStructure() {
+        return datasets.get(0).getDataStructure();
+      }
+    };
+  }
+
+
   @Override
   public DatasetExpression executeAggr(
       DatasetExpression expression,

@@ -60,6 +60,14 @@ public interface ProcessingEngine {
   DatasetExpression executeUnion(List<DatasetExpression> datasets, List<String> dedupeOnColumns);
 
   /**
+   * Keep left-most Data Points whose identifier key exists in every other operand.
+   *
+   * @param idColumns identifier column names used as the membership key
+   */
+  DatasetExpression executeIntersect(
+      List<DatasetExpression> datasets, List<String> idColumns);
+
+  /**
    * Execute an aggregate transformations on the dataset expression.
    *
    * <p>Produces grouped rows and aggregated column values only. VTL roles and attribute propagation

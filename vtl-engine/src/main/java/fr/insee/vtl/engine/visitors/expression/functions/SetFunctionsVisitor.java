@@ -2,6 +2,7 @@ package fr.insee.vtl.engine.visitors.expression.functions;
 
 import static fr.insee.vtl.engine.utils.TypeChecking.assertTypeExpression;
 
+import fr.insee.vtl.engine.semantics.set.IntersectExecutor;
 import fr.insee.vtl.engine.semantics.set.UnionExecutor;
 import fr.insee.vtl.engine.visitors.expression.ExpressionVisitor;
 import fr.insee.vtl.model.Dataset;
@@ -14,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/** Visitor dispatch for set functions; orchestration lives in {@link UnionExecutor}. */
+/** Visitor dispatch for set functions. */
 public class SetFunctionsVisitor extends VtlBaseVisitor<ResolvableExpression> {
 
   private final ExpressionVisitor expressionVisitor;
@@ -35,5 +36,16 @@ public class SetFunctionsVisitor extends VtlBaseVisitor<ResolvableExpression> {
               assertTypeExpression(expressionVisitor.visit(expr), Dataset.class, expr));
     }
     return UnionExecutor.union(processingEngine, datasets, ctx);
+  }
+
+  @Override
+  public ResolvableExpression visitIntersectAtom(VtlParser.IntersectAtomContext ctx) {
+    List<DatasetExpression> datasets = new ArrayList<>();
+    for (VtlParser.ExprContext expr : ctx.expr()) {
+      datasets.add(
+          (DatasetExpression)
+              assertTypeExpression(expressionVisitor.visit(expr), Dataset.class, expr));
+    }
+    return IntersectExecutor.intersect(processingEngine, datasets, ctx);
   }
 }

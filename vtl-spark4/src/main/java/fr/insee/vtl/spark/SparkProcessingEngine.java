@@ -379,6 +379,37 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
     return new SparkDatasetExpression(new SparkDataset(result, dataRoles), datasets.get(0));
   }
 
+
+  @Override
+  public DatasetExpression executeIntersect(
+      List<DatasetExpression> datasets, List<String> idColumns) {
+    Map<String, Role> dataRoles = roleMap(datasets.get(0).getDataStructure());
+    Dataset<Row> result = asSparkDataset(datasets.get(0)).getSparkDataset();
+    Seq<String> joinCols = iterableAsScalaIterable(idColumns).toSeq();
+    for (int i = 1; i < datasets.size(); i++) {
+      Dataset<Row> rightIds =
+          asSparkDataset(datasets.get(i))
+              .getSparkDataset()
+              .select(SparkUtils.safeCols(idColumns))
+              .distinct();
+      result = result.join(rightIds, joinCols, "left_semi");
+    }
+    if (!idColumns.isEmpty()) {
+      result = result.dropDuplicates(idColumns.toArray(new String[0]));
+    }
+    return new SparkDatasetExpression(new SparkDataset(result, dataRoles), datasets.get(0));
+  }
+
+  private static Map<String, Role> roleMap(Structured.DataStructure structure) {
+    Map<String, Role> dataRoles = new LinkedHashMap<>();
+    for (String key : structure.keySet()) {
+      Component item = structure.get(key);
+      dataRoles.put(item.getName(), item.getRole());
+    }
+    return dataRoles;
+  }
+
+
   @Override
   public DatasetExpression executeAggr(
       DatasetExpression dataset,
