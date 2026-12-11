@@ -207,7 +207,7 @@ final class ProvenanceVisitor extends SupportCheckVisitor {
         String exprId = nextExprId();
         addExpression(exprId, text(ctx), srcId, Set.of(measure.getName()), Set.of(), null);
         aggrExprs.put(measure.getName(), exprId);
-        aggrTypes.put(measure.getName(), measure.getType());
+        aggrTypes.put(measure.getName(), aggregateResultType(ctx.op.getType(), measure.getType()));
       }
     }
     if (aggrExprs.isEmpty()) {
@@ -964,16 +964,19 @@ final class ProvenanceVisitor extends SupportCheckVisitor {
       VtlParser.AggrOperatorsGroupingContext op = item.aggrOperatorsGrouping();
       String exprId = nextExprId();
       Set<String> refs;
+      int opType;
       if (op instanceof VtlParser.AggrDatasetContext datasetAggr) {
         refs = componentRefs(datasetAggr.expr());
+        opType = datasetAggr.op.getType();
       } else if (op instanceof VtlParser.CountAggrContext) {
         refs = Set.of();
+        opType = VtlParser.COUNT;
       } else {
         throw unsupported("aggr");
       }
       addExpression(exprId, text(op), srcId, refs, Set.of(), null);
       aggrExprs.put(component, exprId);
-      aggrTypes.put(component, inferCalcType(null, src, refs));
+      aggrTypes.put(component, aggregateResultType(opType, operandType(src, refs)));
     }
     List<String> havingIds = new ArrayList<>();
     if (aggr.havingClause() != null) {
@@ -1234,12 +1237,77 @@ final class ProvenanceVisitor extends SupportCheckVisitor {
 
   private static Class<?> inferCalcType(
       VtlParser.ExprContext rhs, DataStructure src, Set<String> refs) {
+    Class<?> operand = operandType(src, refs);
     if (rhs != null) {
       Class<?> fromAst = inferTypeFromAst(unwrap(rhs));
       if (fromAst != null) {
         return fromAst;
       }
+      Integer aggrOp = aggregateOrAnalyticOp(unwrap(rhs));
+      if (aggrOp != null) {
+        return aggregateResultType(aggrOp, operand);
+      }
     }
+    return operand != null ? operand : Long.class;
+  }
+
+  /**
+   * Result type of an aggregate / analytic operator. {@code sum}/{@code min}/{@code max} (and
+   * value-preserving analytics) keep the operand type; statistical ops yield {@link Double}; {@code
+   * count}/{@code rank} yield {@link Long}.
+   */
+  private static Class<?> aggregateResultType(int opType, Class<?> operandType) {
+    return switch (opType) {
+      case VtlParser.COUNT, VtlParser.RANK -> Long.class;
+      case VtlParser.AVG,
+          VtlParser.MEDIAN,
+          VtlParser.STDDEV_POP,
+          VtlParser.STDDEV_SAMP,
+          VtlParser.VAR_POP,
+          VtlParser.VAR_SAMP,
+          VtlParser.RATIO_TO_REPORT ->
+          Double.class;
+      case VtlParser.SUM,
+          VtlParser.MIN,
+          VtlParser.MAX,
+          VtlParser.FIRST_VALUE,
+          VtlParser.LAST_VALUE,
+          VtlParser.LEAD,
+          VtlParser.LAG ->
+          operandType != null ? operandType : Long.class;
+      default -> operandType != null ? operandType : Long.class;
+    };
+  }
+
+  /** Token type of a top-level aggregate or analytic call, or {@code null} if not one. */
+  private static Integer aggregateOrAnalyticOp(VtlParser.ExprContext expr) {
+    if (!(expr instanceof VtlParser.FunctionsExpressionContext functions)) {
+      return null;
+    }
+    if (functions.functions() instanceof VtlParser.AggregateFunctionsContext aggregate
+        && aggregate.aggrOperatorsGrouping() instanceof VtlParser.AggrDatasetContext dataset) {
+      return dataset.op.getType();
+    }
+    if (functions.functions() instanceof VtlParser.AnalyticFunctionsContext analytic) {
+      VtlParser.AnFunctionContext an = analytic.anFunction();
+      if (an instanceof VtlParser.AnSimpleFunctionContext simple) {
+        return simple.op.getType();
+      }
+      if (an instanceof VtlParser.LagOrLeadAnContext lagOrLead) {
+        return lagOrLead.op.getType();
+      }
+      if (an instanceof VtlParser.RatioToReportAnContext ratio) {
+        return ratio.op.getType();
+      }
+      if (an instanceof VtlParser.RankAnContext) {
+        return VtlParser.RANK;
+      }
+    }
+    return null;
+  }
+
+  /** Common numeric type of referenced components, promoting mixed integer/number to Double. */
+  private static Class<?> operandType(DataStructure src, Set<String> refs) {
     Class<?> result = null;
     for (String ref : refs) {
       Component component = src.get(ref);
@@ -1254,7 +1322,7 @@ final class ProvenanceVisitor extends SupportCheckVisitor {
         result = Double.class;
       }
     }
-    return result != null ? result : Long.class;
+    return result;
   }
 
   /**
