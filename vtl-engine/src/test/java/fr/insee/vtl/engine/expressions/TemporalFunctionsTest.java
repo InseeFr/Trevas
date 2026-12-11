@@ -318,19 +318,60 @@ class TemporalFunctionsTest {
     // TODO: Use the time_agg syntax.
     // engine.eval("res := ds1[aggr test := sum(me1) group all time_agg(\"A\",_,me1)];");
 
-    // Test with own function.
+    // Converts identifier t in place and keeps id (VTL group all).
     engine.eval(
         "res := ds1[aggr test := sum(me1) group all truncate_time(t, \"year\", \"Europe/Oslo\")];");
     var actual = (Dataset) engine.get("res");
     assertThat(actual.getDataAsMap())
-        .containsExactly(
+        .containsExactlyInAnyOrder(
             Map.of(
-                "time", Interval.parse("2009-12-31T23:00:00Z/2011-01-01T04:49:12Z"), "test", 70.0),
+                "id",
+                "A",
+                "t",
+                Interval.parse("2009-12-31T23:00:00Z/2011-01-01T04:49:12Z"),
+                "test",
+                20.0),
             Map.of(
-                "time", Interval.parse("2012-12-31T23:00:00Z/2014-01-01T04:49:12Z"), "test", 50.0),
+                "id",
+                "A",
+                "t",
+                Interval.parse("2010-12-31T23:00:00Z/2012-01-01T04:49:12Z"),
+                "test",
+                20.0),
             Map.of(
-                "time", Interval.parse("2010-12-31T23:00:00Z/2012-01-01T04:49:12Z"), "test", 30.0),
+                "id",
+                "A",
+                "t",
+                Interval.parse("2011-12-31T23:00:00Z/2012-12-31T04:49:12Z"),
+                "test",
+                20.0),
             Map.of(
-                "time", Interval.parse("2011-12-31T23:00:00Z/2012-12-31T04:49:12Z"), "test", 30.0));
+                "id",
+                "B",
+                "t",
+                Interval.parse("2009-12-31T23:00:00Z/2011-01-01T04:49:12Z"),
+                "test",
+                50.0),
+            Map.of(
+                "id",
+                "B",
+                "t",
+                Interval.parse("2012-12-31T23:00:00Z/2014-01-01T04:49:12Z"),
+                "test",
+                50.0),
+            Map.of(
+                "id",
+                "C",
+                "t",
+                Interval.parse("2010-12-31T23:00:00Z/2012-01-01T04:49:12Z"),
+                "test",
+                10.0),
+            Map.of(
+                "id",
+                "C",
+                "t",
+                Interval.parse("2011-12-31T23:00:00Z/2012-12-31T04:49:12Z"),
+                "test",
+                10.0));
   }
 }
