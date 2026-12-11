@@ -105,10 +105,7 @@ public class AggregationExpression
     }
     if (Long.class.equals(operandType)) {
       return new SumAggregationExpression(
-          expression,
-          Collectors.mapping(
-              value -> ((Long) value).doubleValue(), Collectors.summingDouble(v -> v)),
-          Double.class);
+          expression, Collectors.summingLong(value -> (Long) value), Long.class);
     }
     // Type asserted in visitor.
     throw new Error("unexpected type");
