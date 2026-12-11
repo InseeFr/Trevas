@@ -419,6 +419,11 @@ public class ExpressionVisitor extends VtlBaseVisitor<ResolvableExpression> {
     return context.get(name);
   }
 
+  /** Script engine used for scalar / dataset function dispatch. */
+  public VtlScriptEngine getScriptEngine() {
+    return engine;
+  }
+
   @Override
   public ResolvableExpression visitFunctionsExpression(VtlParser.FunctionsExpressionContext ctx) {
     ResolvableExpression expr = super.visitFunctionsExpression(ctx);

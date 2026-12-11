@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** Resolves grouping clauses and applies group-all calc when needed. */
+/** Resolves grouping clauses and applies group-all conversion when needed. */
 public final class GroupingResolver {
 
   private GroupingResolver() {}
@@ -35,17 +35,23 @@ public final class GroupingResolver {
     if (groupingClause != null) {
       ResolvableExpression groupAll = new GroupAllVisitor(expressionVisitor).visit(groupingClause);
       if (groupAll != null) {
-        DatasetExpression withGroupAll =
+        if (!(groupingClause instanceof VtlParser.GroupAllContext groupAllCtx)) {
+          throw new IllegalStateException("group all expression without GroupAllContext");
+        }
+        String targetId = GroupAllTarget.resolve(plan.getDataset().getDataStructure(), groupAllCtx);
+        DatasetExpression converted =
             processingEngine.executeCalc(
                 plan.getDataset(),
-                Map.of("time", groupAll),
-                Map.of("time", Dataset.Role.IDENTIFIER),
+                Map.of(targetId, groupAll),
+                Map.of(targetId, Dataset.Role.IDENTIFIER),
                 Map.of());
-        plan.withDataset(withGroupAll);
-        groupBy.add("time");
+        plan.withDataset(converted);
+        // VTL: convert one identifier in place and keep all identifiers for grouping.
+        groupBy.addAll(converted.getIdentifierNames());
+      } else {
+        groupBy.addAll(
+            new GroupByVisitor(plan.getDataset().getDataStructure()).visit(groupingClause));
       }
-      groupBy.addAll(
-          new GroupByVisitor(plan.getDataset().getDataStructure()).visit(groupingClause));
     }
 
     DatasetExpression groupedDataset =

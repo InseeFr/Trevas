@@ -69,6 +69,14 @@ Closed after merge / triage. Keep for history; no further engine work expected.
 | --- | --- |
 | [#517](https://github.com/InseeFr/Trevas/issues/517) Join duplicate column names | After strip of `alias#`, non-viral homonyms → `InvalidArgumentException` (`JoinAliasClash`). Viral attrs may still merge. |
 
+### Group except / group all + join body (branch `fix/338-339-group-except-all`, not pushed)
+
+| Issue | Notes |
+| --- | --- |
+| [#338](https://github.com/InseeFr/Trevas/issues/338) group except | Fixed in aggr / aggregate invocation: keys = all identifiers minus listed ones. Also works in join-body `aggr`. |
+| [#339](https://github.com/InseeFr/Trevas/issues/339) group all | Convert one identifier in place; group by all identifiers. Unlocks `time_agg` (#402). |
+| [#234](https://github.com/InseeFr/Trevas/issues/234) Refine join operators | Join body pipeline before alias strip: filter → calc\|apply\|aggr → keep\|drop → rename. `JoinBodyExecutor` / `JoinApplyExecutor`; PE stays mechanical. RM examples 1–5, 7 covered. |
+
 ## Remaining work by size
 
 ### S — small
@@ -84,9 +92,6 @@ None open. Last item:
 | Issue | Notes |
 | --- | --- |
 | [#105](https://github.com/InseeFr/Trevas/issues/105) Finish cast | Remaining: Time / Time_period / Duration (ties to #432 + temporal) |
-| [#338](https://github.com/InseeFr/Trevas/issues/338) group except | Partial visitor path; verify join + aggr (EXCEPT logic suspicious) |
-| [#339](https://github.com/InseeFr/Trevas/issues/339) group all | Partial (`GroupAllVisitor` for aggr); needed for `time_agg` (#402) |
-| [#234](https://github.com/InseeFr/Trevas/issues/234) Refine join operators | Alias-only clauses, keep/apply in join (labelled L on GH; effort ~M–L) |
 | [#432](https://github.com/InseeFr/Trevas/issues/432) calc drops duration / time_period | Silent drop; shared with cast / temporal typing |
 | [#89](https://github.com/InseeFr/Trevas/issues/89) Expose execution meta | Partial via `vtl-prov` / SDTH; runtime metrics still open (labelled L) |
 
@@ -133,7 +138,7 @@ Prefer close as **not planned** or **waiting on TCK/spec** rather than leaving f
 ## Suggested near-term order (TCK-friendly)
 
 1. **S** — done (incl. #327)
-2. **M** — #338 / #339 group except/all (unlocks #402 `time_agg`); #517 done locally on `fix/517-join-duplicate-names`
+2. **M** — #105 / #432 casting & temporal drop; #338/#339/#234 done locally on `fix/338-339-group-except-all`; #517 on `fix/517-join-duplicate-names`
 3. **M/L** — #105 cast remainder + #432 calc temporal drop (shared typing)
 4. **L temporal** — pick a small cluster from #398–#406 (e.g. `getmonth` / calendar helpers before `fill_time_series` / `time_agg`)
 5. Keep watching TCK pass count after each chunk; refresh goldens/docs coverage tables in the same PR

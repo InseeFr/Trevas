@@ -400,7 +400,7 @@ public class ClauseVisitorTest {
                 "name",
                 Role.IDENTIFIER,
                 "country",
-                Role.MEASURE,
+                Role.IDENTIFIER,
                 "age",
                 Role.MEASURE,
                 "weight",
