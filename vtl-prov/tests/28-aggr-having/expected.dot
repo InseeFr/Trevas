@@ -8,7 +8,7 @@ digraph {
 
   "ds2@1"   [kind=dataset, src="ds1[aggr s := sum(m1) group by g having sum(m1) > 0]"];
   "ds2@1.g" [kind=variable, dataset="ds2@1", role=IDENTIFIER, type=STRING];
-  "ds2@1.s" [kind=variable, dataset="ds2@1", role=MEASURE, type=NUMBER];
+  "ds2@1.s" [kind=variable, dataset="ds2@1", role=MEASURE, type=INTEGER];
 
   "e1.1" [kind=expression, src="sum(m1)"];
   "e1.1" -> "ds1@0.m1";

@@ -10,8 +10,8 @@ digraph {
   "e1.2" [kind=expression, src="sum(ds1 group by id)"];
   "ds2@1"    [kind=dataset, src="sum(ds1 group by id)"];
   "ds2@1.id" [kind=variable, dataset="ds2@1", role=IDENTIFIER, type=STRING];
-  "ds2@1.m1" [kind=variable, dataset="ds2@1", role=MEASURE, type=NUMBER];
-  "ds2@1.m2" [kind=variable, dataset="ds2@1", role=MEASURE, type=NUMBER];
+  "ds2@1.m1" [kind=variable, dataset="ds2@1", role=MEASURE, type=INTEGER];
+  "ds2@1.m2" [kind=variable, dataset="ds2@1", role=MEASURE, type=INTEGER];
 
   "e2.1" [kind=expression, src="count(ds1 group by id)"];
   "ds3@2"         [kind=dataset, src="count(ds1 group by id)"];
