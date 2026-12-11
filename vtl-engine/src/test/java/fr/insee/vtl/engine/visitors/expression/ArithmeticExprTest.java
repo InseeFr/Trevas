@@ -82,6 +82,14 @@ public class ArithmeticExprTest {
     engine.eval("div4 := 3.0 / 1.5;");
     assertThat(context.getAttribute("div4")).isEqualTo(2.0);
 
+    // BdI / #337: division by zero and 0/0 yield null (not Infinity / NaN).
+    engine.eval("div_by_zero := 1 / 0;");
+    assertThat(context.getAttribute("div_by_zero")).isNull();
+    engine.eval("div_zero_zero := 0 / 0;");
+    assertThat(context.getAttribute("div_zero_zero")).isNull();
+    engine.eval("div_by_zero_d := 1.0 / 0.0;");
+    assertThat(context.getAttribute("div_by_zero_d")).isNull();
+
     res = engine.eval("res2 := round(ds1[keep long1, double1] / ds2[keep long1, double1]);");
     assertThat(((Dataset) res).getDataAsMap())
         .containsExactlyInAnyOrder(

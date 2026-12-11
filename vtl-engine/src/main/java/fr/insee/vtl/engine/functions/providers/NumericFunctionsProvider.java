@@ -1,6 +1,7 @@
 package fr.insee.vtl.engine.functions.providers;
 
 import com.github.hervian.reflection.Fun;
+import fr.insee.vtl.engine.utils.FiniteDoubles;
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -28,21 +29,21 @@ public final class NumericFunctionsProvider {
     if (value == null) {
       return null;
     }
-    return Math.abs(value.doubleValue());
+    return FiniteDoubles.orNull(Math.abs(value.doubleValue()));
   }
 
   public static Double exp(Number value) {
     if (value == null) {
       return null;
     }
-    return Math.exp(value.doubleValue());
+    return FiniteDoubles.orNull(Math.exp(value.doubleValue()));
   }
 
   public static Double ln(Number value) {
     if (value == null) {
       return null;
     }
-    return Math.log(value.doubleValue());
+    return FiniteDoubles.orNull(Math.log(value.doubleValue()));
   }
 
   public static Double sqrt(Number value) {
@@ -93,16 +94,16 @@ public final class NumericFunctionsProvider {
     // VTL: return dividend when divisor is 0; remainder has the sign of the divisor
     // (floor-modulo), e.g. mod(5,-2) = -1, mod(-5,2) = 1.
     if (r == 0) {
-      return l;
+      return FiniteDoubles.orNull(l);
     }
-    return l - r * Math.floor(l / r);
+    return FiniteDoubles.orNull(l - r * Math.floor(l / r));
   }
 
   public static Double power(Number left, Number right) {
     if (left == null || right == null) {
       return null;
     }
-    return Math.pow(left.doubleValue(), right.doubleValue());
+    return FiniteDoubles.orNull(Math.pow(left.doubleValue(), right.doubleValue()));
   }
 
   public static Double random(Long left, Long right) {
