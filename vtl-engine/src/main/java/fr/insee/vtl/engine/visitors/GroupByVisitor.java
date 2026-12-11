@@ -40,6 +40,7 @@ public class GroupByVisitor extends VtlBaseVisitor<List<String>> {
   @Override
   public List<String> visitGroupByOrExcept(VtlParser.GroupByOrExceptContext ctx) {
     List<String> componentNames = new ArrayList<>(ctx.componentID().size());
+    boolean except = ctx.EXCEPT() != null;
     for (var component : ctx.componentID()) {
       var componentName = getName(component);
       if (!dataStructure.containsKey(componentName)) {
@@ -47,7 +48,9 @@ public class GroupByVisitor extends VtlBaseVisitor<List<String>> {
             new InvalidArgumentException(
                 "unknown component %s".formatted(componentName), fromContext(component)));
       }
-      if (!dataStructure.get(componentName).isIdentifier()) {
+      // group except lists Identifiers to drop. group by may list attributes/measures that
+      // become Identifiers of the result (AggregationResultStructureBuilder).
+      if (except && !dataStructure.get(componentName).isIdentifier()) {
         throw new VtlRuntimeException(
             new InvalidArgumentException(
                 "grouping component %s is not an identifier".formatted(componentName),
@@ -58,7 +61,7 @@ public class GroupByVisitor extends VtlBaseVisitor<List<String>> {
     if (ctx.BY() != null) {
       return List.copyOf(componentNames);
     }
-    if (ctx.EXCEPT() != null) {
+    if (except) {
       return dataStructure.getIdentifiers().stream()
           .map(Structured.Component::getName)
           .filter(name -> !componentNames.contains(name))

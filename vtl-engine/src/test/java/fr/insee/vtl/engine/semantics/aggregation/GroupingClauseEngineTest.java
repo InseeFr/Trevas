@@ -145,4 +145,25 @@ class GroupingClauseEngineTest {
         .isInstanceOf(ScriptException.class)
         .hasMessageContaining("not an identifier");
   }
+
+  @Test
+  void groupByAllowsAttributesAndPromotesToIdentifier() throws ScriptException {
+    // SDMX-style: group by Attribute components (e.g. BPE municipality); they become Identifiers.
+    InMemoryDataset ds1 =
+        new InMemoryDataset(
+            List.of(
+                Map.of("id", "a", "municipality", "75001", "nb", 1L),
+                Map.of("id", "b", "municipality", "75001", "nb", 1L),
+                Map.of("id", "c", "municipality", "75002", "nb", 1L)),
+            Map.of("id", String.class, "municipality", String.class, "nb", Long.class),
+            Map.of("id", Role.IDENTIFIER, "municipality", Role.ATTRIBUTE, "nb", Role.MEASURE));
+    engine.getContext().setAttribute("ds1", ds1, ScriptContext.ENGINE_SCOPE);
+
+    engine.eval("res := ds1[aggr cnt := count(id) group by municipality];");
+    Dataset res = (Dataset) engine.getContext().getAttribute("res");
+    assertThat(res.getDataStructure().get("municipality").getRole()).isEqualTo(Role.IDENTIFIER);
+    assertThat(res.getDataAsMap())
+        .containsExactlyInAnyOrder(
+            Map.of("municipality", "75001", "cnt", 2L), Map.of("municipality", "75002", "cnt", 1L));
+  }
 }
