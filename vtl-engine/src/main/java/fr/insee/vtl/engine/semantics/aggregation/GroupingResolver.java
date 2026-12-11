@@ -1,6 +1,10 @@
 package fr.insee.vtl.engine.semantics.aggregation;
 
+import static fr.insee.vtl.engine.VtlScriptEngine.fromContext;
+
 import fr.insee.vtl.engine.semantics.DatasetResults;
+import fr.insee.vtl.engine.semantics.time.TimeAggExpression;
+import fr.insee.vtl.engine.semantics.time.TimeExecutor;
 import fr.insee.vtl.engine.visitors.GroupAllVisitor;
 import fr.insee.vtl.engine.visitors.GroupByVisitor;
 import fr.insee.vtl.engine.visitors.expression.ExpressionVisitor;
@@ -39,10 +43,12 @@ public final class GroupingResolver {
           throw new IllegalStateException("group all expression without GroupAllContext");
         }
         String targetId = GroupAllTarget.resolve(plan.getDataset().getDataStructure(), groupAllCtx);
+        ResolvableExpression conversion =
+            bindGroupAllConversion(groupAll, groupAllCtx, targetId, plan);
         DatasetExpression converted =
             processingEngine.executeCalc(
                 plan.getDataset(),
-                Map.of(targetId, groupAll),
+                Map.of(targetId, conversion),
                 Map.of(targetId, Dataset.Role.IDENTIFIER),
                 Map.of());
         plan.withDataset(converted);
@@ -59,6 +65,28 @@ public final class GroupingResolver {
             plan.getDataset(), groupByStructure(plan.getDataset().getDataStructure(), groupBy));
 
     return GroupingPlan.builder(groupedDataset).addGroupByKeys(groupBy).build();
+  }
+
+  private static ResolvableExpression bindGroupAllConversion(
+      ResolvableExpression groupAll,
+      VtlParser.GroupAllContext groupAllCtx,
+      String targetId,
+      GroupingPlan.Builder plan) {
+    Structured.Component target = plan.getDataset().getDataStructure().get(targetId);
+    String periodTo = null;
+    if (groupAll instanceof TimeAggExpression timeAgg) {
+      periodTo = timeAgg.periodIndTo();
+    } else {
+      VtlParser.TimeAggAtomContext timeAggCtx = TimeExecutor.findTimeAggAtom(groupAllCtx.expr());
+      if (timeAggCtx != null) {
+        periodTo = TimeExecutor.timeAggPeriodTo(timeAggCtx);
+      }
+    }
+    if (periodTo != null) {
+      return TimeExecutor.timeAggForComponent(
+          periodTo, targetId, target.getType(), fromContext(groupAllCtx));
+    }
+    return groupAll;
   }
 
   private static Structured.DataStructure groupByStructure(

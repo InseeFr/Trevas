@@ -18,6 +18,7 @@ import fr.insee.vtl.model.exceptions.VtlScriptException;
 import fr.insee.vtl.parser.VtlBaseVisitor;
 import fr.insee.vtl.parser.VtlParser;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -48,6 +49,7 @@ public class GenericFunctionsVisitor extends VtlBaseVisitor<ResolvableExpression
       case VtlParser.DATE -> Instant.class;
       case VtlParser.DURATION -> PeriodDuration.class;
       case VtlParser.TIME_PERIOD -> Interval.class;
+      case VtlParser.TIME -> OffsetDateTime.class;
       default ->
           throw new UnsupportedOperationException(
               "basic scalar type " + basicScalarText + " unsupported");

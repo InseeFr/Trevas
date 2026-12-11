@@ -330,48 +330,48 @@ class TemporalFunctionsTest {
                 "t",
                 Interval.parse("2009-12-31T23:00:00Z/2011-01-01T04:49:12Z"),
                 "test",
-                20.0),
+                20L),
             Map.of(
                 "id",
                 "A",
                 "t",
                 Interval.parse("2010-12-31T23:00:00Z/2012-01-01T04:49:12Z"),
                 "test",
-                20.0),
+                20L),
             Map.of(
                 "id",
                 "A",
                 "t",
                 Interval.parse("2011-12-31T23:00:00Z/2012-12-31T04:49:12Z"),
                 "test",
-                20.0),
+                20L),
             Map.of(
                 "id",
                 "B",
                 "t",
                 Interval.parse("2009-12-31T23:00:00Z/2011-01-01T04:49:12Z"),
                 "test",
-                50.0),
+                50L),
             Map.of(
                 "id",
                 "B",
                 "t",
                 Interval.parse("2012-12-31T23:00:00Z/2014-01-01T04:49:12Z"),
                 "test",
-                50.0),
+                50L),
             Map.of(
                 "id",
                 "C",
                 "t",
                 Interval.parse("2010-12-31T23:00:00Z/2012-01-01T04:49:12Z"),
                 "test",
-                10.0),
+                10L),
             Map.of(
                 "id",
                 "C",
                 "t",
                 Interval.parse("2011-12-31T23:00:00Z/2012-12-31T04:49:12Z"),
                 "test",
-                10.0));
+                10L));
   }
 }

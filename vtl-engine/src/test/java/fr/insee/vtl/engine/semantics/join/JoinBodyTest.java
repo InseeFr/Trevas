@@ -165,7 +165,7 @@ public class JoinBodyTest {
     assertThat(result.getColumnNames()).containsExactlyInAnyOrder("Id_1", "Me_sum");
     assertThat(result.getDataAsMap())
         .containsExactlyInAnyOrder(
-            java.util.Map.of("Id_1", "a", "Me_sum", 30.0),
-            java.util.Map.of("Id_1", "b", "Me_sum", 30.0));
+            java.util.Map.of("Id_1", "a", "Me_sum", 30L),
+            java.util.Map.of("Id_1", "b", "Me_sum", 30L));
   }
 }

@@ -91,32 +91,32 @@ None open. Last item:
 
 | Issue | Notes |
 | --- | --- |
-| [#105](https://github.com/InseeFr/Trevas/issues/105) Finish cast | Remaining: Time / Time_period / Duration (ties to #432 + temporal) |
-| [#432](https://github.com/InseeFr/Trevas/issues/432) calc drops duration / time_period | Silent drop; shared with cast / temporal typing |
+| [#105](https://github.com/InseeFr/Trevas/issues/105) Finish cast | SDMX period codes (`2020Q2`, …) + ISO intervals via `SdmxTimePeriods`; Duration cast already OK. Remaining: Time scalar |
+| [#432](https://github.com/InseeFr/Trevas/issues/432) calc drops duration / time_period | Spark calc keeps `PeriodDuration`/`Interval` in structure + `vtlType` metadata; lexical String storage |
 | [#89](https://github.com/InseeFr/Trevas/issues/89) Expose execution meta | Partial via `vtl-prov` / SDTH; runtime metrics still open (labelled L) |
 
 ### L — temporal operators (was umbrella #316)
 
-Individual open issues (feature / unimplemented). Prefer shipping one operator (or a small coherent cluster) per PR:
+Branch `feature/time-operators`: extractors, datediff/dateadd, duration↔days, `period_indicator` (scalar + dataset), `fill_time_series`, `time_agg` (group all), `timeshift` / flow↔stock (freq-aware), Time cast; Spark RowMap + struct `vtlType` + safe calc. Time TCK ~24/29; remaining fails are broken TCK fixtures (daytoyear Id_1, yeartoday expected CSV, flow/stock ex_1 Me_1 type).
 
-| Issue | Operator |
-| --- | --- |
-| [#398](https://github.com/InseeFr/Trevas/issues/398) | `period_indicator` |
-| [#399](https://github.com/InseeFr/Trevas/issues/399) | `datediff` |
-| [#400](https://github.com/InseeFr/Trevas/issues/400) | `dateadd` |
-| [#401](https://github.com/InseeFr/Trevas/issues/401) | `yeartoday` |
-| [#402](https://github.com/InseeFr/Trevas/issues/402) | `time_agg` (depends on #339 group all) |
-| [#403](https://github.com/InseeFr/Trevas/issues/403) | `getmonth` |
-| [#404](https://github.com/InseeFr/Trevas/issues/404) | `fill_time_series` |
-| [#405](https://github.com/InseeFr/Trevas/issues/405) | `daytoyear` |
-| [#406](https://github.com/InseeFr/Trevas/issues/406) | `daytomonth` |
+| Issue | Operator | Status |
+| --- | --- | --- |
+| [#398](https://github.com/InseeFr/Trevas/issues/398) | `period_indicator` | Done (scalar + dataset) |
+| [#399](https://github.com/InseeFr/Trevas/issues/399) | `datediff` | Done for Instant/Interval (last day of period) |
+| [#400](https://github.com/InseeFr/Trevas/issues/400) | `dateadd` | Done (scalar + dataset calc) |
+| [#401](https://github.com/InseeFr/Trevas/issues/401) | `yeartoday` / `monthtoday` | Done (Y=365D, M=30D) |
+| [#402](https://github.com/InseeFr/Trevas/issues/402) | `time_agg` | Done via `group all` + period roll-up |
+| [#403](https://github.com/InseeFr/Trevas/issues/403) | `getyear` / `getmonth` / `dayof*` | Done |
+| [#404](https://github.com/InseeFr/Trevas/issues/404) | `fill_time_series` | Done (SINGLE + ALL, multi-freq) |
+| [#405](https://github.com/InseeFr/Trevas/issues/405) | `daytoyear` | Done (TCK Id_1 fixture wrong) |
+| [#406](https://github.com/InseeFr/Trevas/issues/406) | `daytomonth` | Done |
 
 Also still L:
 
 | Issue | Notes |
 | --- | --- |
 | [#397](https://github.com/InseeFr/Trevas/issues/397) hierarchy (roll-up) | `check_hierarchy` exists; hierarchical aggregation still :x: in coverage |
-| [#523](https://github.com/InseeFr/Trevas/issues/523) VTL 2.2 | Grammar regen, visitors, TCK 2.2 |
+| [#523](https://github.com/InseeFr/Trevas/issues/523) VTL 2.2 | Grammar regen, visitors, TCK 2.2. Already applied: `sum`/`min`/`max` keep INTEGER ([sdmx-twg/vtl#708](https://github.com/sdmx-twg/vtl/issues/708)); provenance goldens follow that. |
 
 ### XL / research (parked)
 
@@ -138,7 +138,6 @@ Prefer close as **not planned** or **waiting on TCK/spec** rather than leaving f
 ## Suggested near-term order (TCK-friendly)
 
 1. **S** — done (incl. #327)
-2. **M** — #105 / #432 casting & temporal drop; #338/#339/#234 done locally on `fix/338-339-group-except-all`; #517 on `fix/517-join-duplicate-names`
-3. **M/L** — #105 cast remainder + #432 calc temporal drop (shared typing)
-4. **L temporal** — pick a small cluster from #398–#406 (e.g. `getmonth` / calendar helpers before `fill_time_series` / `time_agg`)
-5. Keep watching TCK pass count after each chunk; refresh goldens/docs coverage tables in the same PR
+2. **M** — #105 / #432 casting & temporal drop (SDMX + Spark typing on `feature/time-operators`; verify TCK leaves)
+3. **L temporal remainder** — dataset `dateadd`, `fill_time_series` (#404), `time_agg` (#402)
+4. Keep watching TCK pass count after each chunk; refresh goldens/docs coverage tables in the same PR
