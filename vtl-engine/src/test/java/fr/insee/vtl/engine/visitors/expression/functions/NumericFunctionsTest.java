@@ -401,6 +401,17 @@ public class NumericFunctionsTest {
   }
 
   @Test
+  public void testRoundWithOmittedDecimals() throws ScriptException {
+    ScriptContext context = engine.getContext();
+    engine.eval("a := round(1.6);");
+    assertThat(context.getAttribute("a")).isEqualTo(2D);
+    engine.eval("b := round(1.6, _);");
+    assertThat(context.getAttribute("b")).isEqualTo(2D);
+    engine.eval("c := trunc(1.6, _);");
+    assertThat(context.getAttribute("c")).isEqualTo(1D);
+  }
+
+  @Test
   public void testLog() throws ScriptException {
     ScriptContext context = engine.getContext();
     engine.eval("a := log(1024, 2);");

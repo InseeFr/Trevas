@@ -58,9 +58,7 @@ public class NumericFunctionsVisitor extends VtlBaseVisitor<ResolvableExpression
       List<ResolvableExpression> parameters =
           List.of(
               exprVisitor.visit(ctx.expr()),
-              ctx.optionalExpr() == null
-                  ? ResolvableExpression.withType(Long.class).withPosition(pos).using(c -> 0L)
-                  : exprVisitor.visit(ctx.optionalExpr()));
+              OptionalExprSupport.resolve(ctx.optionalExpr(), exprVisitor, pos, Long.class, 0L));
       return switch (ctx.op.getType()) {
         case VtlParser.ROUND ->
             genericFunctionsVisitor.invokeFunction("round", parameters, fromContext(ctx));

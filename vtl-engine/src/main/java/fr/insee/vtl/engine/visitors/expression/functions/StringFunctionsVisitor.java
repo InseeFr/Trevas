@@ -51,13 +51,9 @@ public class StringFunctionsVisitor extends VtlBaseVisitor<ResolvableExpression>
               ? ResolvableExpression.withType(String.class).withPosition(pos).using(c -> null)
               : exprVisitor.visit(ctx.expr());
       ResolvableExpression start =
-          ctx.startParameter == null
-              ? ResolvableExpression.withType(Long.class).withPosition(pos).using(c -> null)
-              : exprVisitor.visit(ctx.startParameter);
+          OptionalExprSupport.resolve(ctx.startParameter, exprVisitor, pos, Long.class, null);
       ResolvableExpression len =
-          ctx.endParameter == null
-              ? ResolvableExpression.withType(Long.class).withPosition(pos).using(c -> null)
-              : exprVisitor.visit(ctx.endParameter);
+          OptionalExprSupport.resolve(ctx.endParameter, exprVisitor, pos, Long.class, null);
       List<ResolvableExpression> parameters = List.of(expr, start, len);
       return genericFunctionsVisitor.invokeFunction("substr", parameters, fromContext(ctx));
     } catch (VtlScriptException e) {
@@ -78,9 +74,7 @@ public class StringFunctionsVisitor extends VtlBaseVisitor<ResolvableExpression>
               ? ResolvableExpression.withType(String.class).withPosition(pos).using(c -> null)
               : exprVisitor.visit(ctx.param);
       ResolvableExpression optionalExpr =
-          ctx.optionalExpr() == null
-              ? ResolvableExpression.withType(String.class).withPosition(pos).using(c -> null)
-              : exprVisitor.visit(ctx.optionalExpr());
+          OptionalExprSupport.resolve(ctx.optionalExpr(), exprVisitor, pos, String.class, null);
       List<ResolvableExpression> parameters = List.of(expr, param, optionalExpr);
 
       return genericFunctionsVisitor.invokeFunction("replace", parameters, fromContext(ctx));
@@ -102,13 +96,9 @@ public class StringFunctionsVisitor extends VtlBaseVisitor<ResolvableExpression>
               ? ResolvableExpression.withType(String.class).withPosition(pos).using(c -> null)
               : exprVisitor.visit(ctx.pattern);
       ResolvableExpression start =
-          ctx.startParameter == null
-              ? ResolvableExpression.withType(Long.class).withPosition(pos).using(c -> null)
-              : exprVisitor.visit(ctx.startParameter);
+          OptionalExprSupport.resolve(ctx.startParameter, exprVisitor, pos, Long.class, null);
       ResolvableExpression occurence =
-          ctx.occurrenceParameter == null
-              ? ResolvableExpression.withType(Long.class).withPosition(pos).using(c -> null)
-              : exprVisitor.visit(ctx.occurrenceParameter);
+          OptionalExprSupport.resolve(ctx.occurrenceParameter, exprVisitor, pos, Long.class, null);
       List<ResolvableExpression> parameters = List.of(expr, pattern, start, occurence);
 
       return genericFunctionsVisitor.invokeFunction("instr", parameters, fromContext(ctx));
