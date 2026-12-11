@@ -300,7 +300,10 @@ public class CastExpression extends ResolvableExpression {
               context -> {
                 try {
                   String value = (String) expr.tryCast(String.class).resolve(context);
-                  return PeriodDuration.parse(value).normalizedYears().normalizedStandardDays();
+                  if (value == null) {
+                    return null;
+                  }
+                  return SdmxTimePeriods.parseDuration(value);
                 } catch (Exception e) {
                   throw new VtlRuntimeException(
                       new CastException(
@@ -324,10 +327,40 @@ public class CastExpression extends ResolvableExpression {
                           "Failed to cast string to time_period", e, CastExpression.this));
                 }
               });
+    } else if (outputClass.equals(OffsetDateTime.class)) {
+      return ResolvableExpression.withType(OffsetDateTime.class)
+          .withPosition(expr)
+          .using(
+              context -> {
+                try {
+                  String value = (String) expr.tryCast(String.class).resolve(context);
+                  if (value == null) {
+                    return null;
+                  }
+                  return parseOffsetDateTime(value, mask);
+                } catch (Exception e) {
+                  throw new VtlRuntimeException(
+                      new CastException("Failed to cast string to time", e, CastExpression.this));
+                }
+              });
     } else {
       throw new VtlRuntimeException(
           new CastException("Cast String to " + outputClass + isNotSupported, this));
     }
+  }
+
+  private static OffsetDateTime parseOffsetDateTime(String value, String mask) {
+    try {
+      return OffsetDateTime.parse(value);
+    } catch (RuntimeException ignored) {
+      // fall through
+    }
+    try {
+      return Instant.parse(value).atOffset(ZoneOffset.UTC);
+    } catch (RuntimeException ignored) {
+      // fall through
+    }
+    return LocalDate.parse(value).atStartOfDay().atOffset(ZoneOffset.UTC);
   }
 
   @Override
