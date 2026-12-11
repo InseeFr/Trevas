@@ -97,19 +97,19 @@ None open. Last item:
 
 ### L — temporal operators (was umbrella #316)
 
-Individual open issues (feature / unimplemented). Prefer shipping one operator (or a small coherent cluster) per PR:
+Branch `feature/time-operators` (in progress): scalar/component slice landed for extractors, datediff/dateadd, duration↔days, and `period_indicator` on `Interval`. Still open: SDMX period codes in cast (#105), Spark typed columns (#432), dataset `dateadd`, `fill_time_series`, `time_agg`.
 
-| Issue | Operator |
-| --- | --- |
-| [#398](https://github.com/InseeFr/Trevas/issues/398) | `period_indicator` |
-| [#399](https://github.com/InseeFr/Trevas/issues/399) | `datediff` |
-| [#400](https://github.com/InseeFr/Trevas/issues/400) | `dateadd` |
-| [#401](https://github.com/InseeFr/Trevas/issues/401) | `yeartoday` |
-| [#402](https://github.com/InseeFr/Trevas/issues/402) | `time_agg` (depends on #339 group all) |
-| [#403](https://github.com/InseeFr/Trevas/issues/403) | `getmonth` |
-| [#404](https://github.com/InseeFr/Trevas/issues/404) | `fill_time_series` |
-| [#405](https://github.com/InseeFr/Trevas/issues/405) | `daytoyear` |
-| [#406](https://github.com/InseeFr/Trevas/issues/406) | `daytomonth` |
+| Issue | Operator | Status |
+| --- | --- | --- |
+| [#398](https://github.com/InseeFr/Trevas/issues/398) | `period_indicator` | Interval → PeriodDuration wired; SDMX codes / dataset form still open |
+| [#399](https://github.com/InseeFr/Trevas/issues/399) | `datediff` | Done for Instant/Interval (last day of period) |
+| [#400](https://github.com/InseeFr/Trevas/issues/400) | `dateadd` | Done for scalar/component + period codes D/W/M/Q/S/A/Y; dataset-level still open |
+| [#401](https://github.com/InseeFr/Trevas/issues/401) | `yeartoday` / `monthtoday` | Done (Y=365D, M=30D) |
+| [#402](https://github.com/InseeFr/Trevas/issues/402) | `time_agg` | Open (depends on period conversion + group all) |
+| [#403](https://github.com/InseeFr/Trevas/issues/403) | `getyear` / `getmonth` / `dayof*` | Done |
+| [#404](https://github.com/InseeFr/Trevas/issues/404) | `fill_time_series` | Open |
+| [#405](https://github.com/InseeFr/Trevas/issues/405) | `daytoyear` | Done |
+| [#406](https://github.com/InseeFr/Trevas/issues/406) | `daytomonth` | Done |
 
 Also still L:
 
@@ -138,7 +138,6 @@ Prefer close as **not planned** or **waiting on TCK/spec** rather than leaving f
 ## Suggested near-term order (TCK-friendly)
 
 1. **S** — done (incl. #327)
-2. **M** — #105 / #432 casting & temporal drop; #338/#339/#234 done locally on `fix/338-339-group-except-all`; #517 on `fix/517-join-duplicate-names`
-3. **M/L** — #105 cast remainder + #432 calc temporal drop (shared typing)
-4. **L temporal** — pick a small cluster from #398–#406 (e.g. `getmonth` / calendar helpers before `fill_time_series` / `time_agg`)
-5. Keep watching TCK pass count after each chunk; refresh goldens/docs coverage tables in the same PR
+2. **M** — #105 / #432 casting & temporal drop (unblocks TCK SDMX periods for datediff etc.)
+3. **L temporal remainder** — dataset `dateadd`, `fill_time_series` (#404), `time_agg` (#402)
+4. Keep watching TCK pass count after each chunk; refresh goldens/docs coverage tables in the same PR
