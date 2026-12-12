@@ -2,8 +2,9 @@ package fr.insee.vtl.engine.visitors.expression.functions;
 
 import static fr.insee.vtl.engine.VtlScriptEngine.fromContext;
 
+import fr.insee.vtl.engine.exceptions.InvalidArgumentException;
+import fr.insee.vtl.engine.exceptions.VtlRuntimeException;
 import fr.insee.vtl.engine.semantics.aggregation.AggregateInvocationExecutor;
-import fr.insee.vtl.engine.semantics.aggregation.AggregationColumnReferences;
 import fr.insee.vtl.engine.visitors.expression.ExpressionVisitor;
 import fr.insee.vtl.model.DatasetExpression;
 import fr.insee.vtl.model.ProcessingEngine;
@@ -38,6 +39,10 @@ public class AggregateFunctionsVisitor extends VtlBaseVisitor<ResolvableExpressi
 
   @Override
   public ResolvableExpression visitCountAggrComp(VtlParser.CountAggrCompContext ctx) {
-    return AggregationColumnReferences.countMeasure(fromContext(ctx));
+    // Bare count() is only valid inside an aggr clause / having predicate (HavingPlanner).
+    throw new VtlRuntimeException(
+        new InvalidArgumentException(
+            "count() is only valid inside an aggregate clause or having predicate",
+            fromContext(ctx)));
   }
 }
