@@ -147,5 +147,5 @@ Prefer close as **not planned** or **waiting on TCK/spec** rather than leaving f
 
 1. **S** — done (incl. #327)
 2. **M / temporal / cast** — landed on `feature/time-operators` (merged); coverage EN+FR refreshed
-3. **L remaining 2.1** — `hierarchy` roll-up (#397, pending close), `unpivot`, analytics in-memory (or document Spark-only), TCK triage
+3. **L remaining 2.1** — `hierarchy` (#397, pending close), `unpivot` (landed locally), analytics in-memory (or document Spark-only), TCK triage
 4. Keep watching TCK pass count after each chunk; refresh EN+FR coverage tables in the same PR
