@@ -19,6 +19,9 @@ public class AggregationExpression
   private final Collector<Structured.DataPoint, ?, ?> aggregation;
   private final Class<?> type;
 
+  /** Optional input column for PE pushdown (e.g. Spark); null means use the output alias. */
+  private String sourceColumn;
+
   /**
    * Constructor taking a collector of data points and an intended type for the aggregation results.
    *
@@ -29,6 +32,23 @@ public class AggregationExpression
       Collector<Structured.DataPoint, ?, ?> aggregation, Class<?> type) {
     this.aggregation = aggregation;
     this.type = type;
+  }
+
+  /**
+   * Column to aggregate when the PE cannot evaluate the embedded collector (simple measure names).
+   * Empty for {@link #count()} or when the map key already is the source column.
+   */
+  public Optional<String> sourceColumn() {
+    return Optional.ofNullable(sourceColumn);
+  }
+
+  /**
+   * Sets the PE source-column hint and returns {@code this} (aggregations are not shared across
+   * plans).
+   */
+  public AggregationExpression withSourceColumn(String sourceColumn) {
+    this.sourceColumn = Objects.requireNonNull(sourceColumn, "sourceColumn");
+    return this;
   }
 
   /**
