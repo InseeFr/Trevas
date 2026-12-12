@@ -5,6 +5,7 @@ import static fr.insee.vtl.engine.VtlScriptEngine.fromContext;
 import fr.insee.vtl.engine.VtlScriptEngine;
 import fr.insee.vtl.engine.exceptions.UnimplementedException;
 import fr.insee.vtl.engine.exceptions.VtlRuntimeException;
+import fr.insee.vtl.engine.semantics.hierarchy.HierarchyExecutor;
 import fr.insee.vtl.engine.visitors.ClauseVisitor;
 import fr.insee.vtl.engine.visitors.expression.functions.AggregateFunctionsVisitor;
 import fr.insee.vtl.engine.visitors.expression.functions.AnalyticFunctionsVisitor;
@@ -349,6 +350,16 @@ public class ExpressionVisitor extends VtlBaseVisitor<ResolvableExpression> {
   @Override
   public ResolvableExpression visitValidationFunctions(VtlParser.ValidationFunctionsContext ctx) {
     return validationFunctionsVisitor.visit(ctx.validationOperators());
+  }
+
+  /**
+   * Visits hierarchical aggregation ({@code hierarchy}).
+   *
+   * @see HierarchyExecutor
+   */
+  @Override
+  public ResolvableExpression visitHierarchyFunctions(VtlParser.HierarchyFunctionsContext ctx) {
+    return HierarchyExecutor.hierarchy(ctx.hierarchyOperators(), this, engine);
   }
 
   /**
