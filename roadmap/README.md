@@ -12,6 +12,8 @@ Progress is measured in parallel by:
 3. **Coverage docs** — [user-guide/coverage](../docs/docs/user-guide/coverage/index-coverage.mdx)
 
 When an operator lands, prefer updating those three signals and closing or shrinking the matching issue(s).
+Coverage tables live in **both** `docs/docs/user-guide/coverage/` (EN) and
+`docs/i18n/fr/.../user-guide/coverage/` (FR) - keep the two in sync in the same PR.
 
 ## Landed on develop (2026-12-11)
 
@@ -91,7 +93,7 @@ None open. Last item:
 
 | Issue | Notes |
 | --- | --- |
-| [#105](https://github.com/InseeFr/Trevas/issues/105) Finish cast | SDMX period codes (`2020Q2`, …) + ISO intervals via `SdmxTimePeriods`; Duration cast already OK. Remaining: Time scalar |
+| [#105](https://github.com/InseeFr/Trevas/issues/105) Finish cast | SDMX period codes + ISO intervals + Time (`OffsetDateTime`) casted; coverage tables updated. Edge masks / valuedomain still open if needed |
 | [#432](https://github.com/InseeFr/Trevas/issues/432) calc drops duration / time_period | Spark calc keeps `PeriodDuration`/`Interval` in structure + `vtlType` metadata; lexical String storage |
 | [#89](https://github.com/InseeFr/Trevas/issues/89) Expose execution meta | Partial via `vtl-prov` / SDTH; runtime metrics still open (labelled L) |
 
@@ -138,6 +140,6 @@ Prefer close as **not planned** or **waiting on TCK/spec** rather than leaving f
 ## Suggested near-term order (TCK-friendly)
 
 1. **S** — done (incl. #327)
-2. **M** — #105 / #432 casting & temporal drop (SDMX + Spark typing on `feature/time-operators`; verify TCK leaves)
-3. **L temporal remainder** — dataset `dateadd`, `fill_time_series` (#404), `time_agg` (#402)
-4. Keep watching TCK pass count after each chunk; refresh goldens/docs coverage tables in the same PR
+2. **M / temporal / cast** — landed on `feature/time-operators` (merged); coverage EN+FR refreshed
+3. **L remaining 2.1** — `hierarchy` roll-up (#397), `unpivot`, analytics in-memory (or document Spark-only), TCK triage
+4. Keep watching TCK pass count after each chunk; refresh EN+FR coverage tables in the same PR
