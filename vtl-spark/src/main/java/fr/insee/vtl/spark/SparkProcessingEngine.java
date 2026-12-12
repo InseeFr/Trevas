@@ -73,7 +73,7 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
     // Having temps are named __having_N__src_<measure>: aggregate measure, alias full key.
     String sourceColumn = sparkAggregationSourceColumn(columnName);
     Column column;
-    if (expression instanceof ViralMinAggregationExpression) {
+    if (expression instanceof AggregationExpression.ViralMinAggregationExpression) {
       // NULL prevails: if any null in the group, result is null (Spark min skips nulls).
       Column c = SparkUtils.safeCol(sourceColumn);
       column = when(sum(c.isNull().cast("int")).gt(0), lit(null)).otherwise(min(c));

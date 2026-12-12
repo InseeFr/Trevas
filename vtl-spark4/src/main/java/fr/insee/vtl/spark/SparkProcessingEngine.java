@@ -72,7 +72,7 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
       throws UnsupportedOperationException {
     Column column;
     String sourceColumn = sparkAggregationSourceColumn(columnName);
-    if (expression instanceof ViralMinAggregationExpression) {
+    if (expression instanceof AggregationExpression.ViralMinAggregationExpression) {
       Column c = SparkUtils.safeCol(sourceColumn);
       column = when(sum(c.isNull().cast("int")).gt(0), lit(null)).otherwise(min(c));
     } else if (expression instanceof MinAggregationExpression) {
