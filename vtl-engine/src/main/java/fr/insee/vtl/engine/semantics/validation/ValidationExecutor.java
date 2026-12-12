@@ -388,17 +388,16 @@ public final class ValidationExecutor {
 
     List<String> codeItems = rule.getCodeItems();
     Map<String, Object> ruleBindings = extractRuleBindings(bindings, codeItems);
-    // Always emit one output line per rule (needed for validationOutput all / TCK). The
-    // validation mode only decides whether bool_var / imbalance are evaluated.
-    Boolean expression = null;
-    Double left = null;
-    Double right = null;
-    if (Boolean.TRUE.equals(shouldProduceOutputLine(codeItems, ruleBindings, validationMode))) {
-      ruleBindings = buildBindingsWithDefault(ruleBindings, codeItems, validationMode, measureType);
-      expression = resolveBoolean(rule.getExpression(), ruleBindings);
-      left = resolveDouble(rule.getLeftExpression(), ruleBindings);
-      right = resolveDouble(rule.getRightExpression(), ruleBindings);
+    // mode (partial_null, non_null, …) decides whether a result Data Point is produced at all
+    // (VTL check_hierarchy content.rst). Do not emit a row just to green-light a bad TCK CSV.
+    if (Boolean.FALSE.equals(shouldProduceOutputLine(codeItems, ruleBindings, validationMode))) {
+      return null;
     }
+    ruleBindings = buildBindingsWithDefault(ruleBindings, codeItems, validationMode, measureType);
+
+    Boolean expression = resolveBoolean(rule.getExpression(), ruleBindings);
+    Double left = resolveDouble(rule.getLeftExpression(), ruleBindings);
+    Double right = resolveDouble(rule.getRightExpression(), ruleBindings);
 
     return engine.executeCalc(
         filtered,
@@ -657,7 +656,9 @@ public final class ValidationExecutor {
               });
     }
     if (validationMode.equals("partial_null") || validationMode.equals("partial_zero")) {
-      return ruleBindings.values().stream().anyMatch(Objects::nonNull);
+      // Spec: produce if at least one involved Code Item has a Data Point in op, whichever
+      // Measure value (including NULL). Presence in ruleBindings = found in the operand.
+      return !ruleBindings.isEmpty();
     }
     if (validationMode.equals("always_null") || validationMode.equals("always_zero")) {
       return Boolean.TRUE;
