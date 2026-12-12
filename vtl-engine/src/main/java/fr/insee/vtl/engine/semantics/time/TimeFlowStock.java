@@ -46,7 +46,7 @@ final class TimeFlowStock {
       if (period == null) {
         continue;
       }
-      String freq = TimeValues.frequencyOf(timeType, period);
+      String freq = TimeValues.frequencyOf(period);
       Interval aligned = SdmxTimePeriods.align(period, freq);
       List<Object> key = seriesKeys.stream().map(row::get).toList();
       bySeries
@@ -145,8 +145,8 @@ final class TimeFlowStock {
       return value.doubleValue();
     }
     if (String.class.equals(type)) {
-      // TCK sometimes declares numeric measures as String; keep a numeric payload.
-      return value instanceof Double ? value.doubleValue() : value.longValue();
+      throw new IllegalArgumentException(
+          "flow_to_stock/stock_to_flow require a numeric measure, got string");
     }
     return value.longValue();
   }

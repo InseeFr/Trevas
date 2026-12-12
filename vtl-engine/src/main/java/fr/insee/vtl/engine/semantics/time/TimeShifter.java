@@ -26,7 +26,7 @@ final class TimeShifter {
       Map<String, Object> copy = new LinkedHashMap<>(row);
       Interval period = TimeValues.toPeriod(row.get(timeName), timeType);
       if (period != null) {
-        String freq = TimeValues.frequencyOf(timeType, period);
+        String freq = TimeValues.frequencyOf(period);
         Interval aligned = SdmxTimePeriods.align(period, freq);
         Interval shifted = SdmxTimePeriods.shift(aligned, offset);
         copy.put(timeName, TimeValues.materializeTime(shifted, timeType));
