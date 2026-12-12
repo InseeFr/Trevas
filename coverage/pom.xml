@@ -122,7 +122,29 @@
                 <trevas.spark.artifact>vtl-spark4</trevas.spark.artifact>
                 <tck.suite.title>TCK VTL v2.1 (Spark 4)</tck.suite.title>
                 <tck.processing.engine>spark4</tck.processing.engine>
+                <!-- Restore reactor Jackson; default coverage pins Spark 3.5's 2.15.x. -->
+                <jackson-bom.version>2.23.0</jackson-bom.version>
             </properties>
+            <!-- Parent dependencyManagement pins org.antlr:antlr4-runtime to 4.9.3 (Spark 3
+                 ATN v3). That rewrites vtl-spark4's 4.13.2 when coverage resolves the tree,
+                 so Spark 4 SqlBaseLexer fails with InvalidClassException ATN version 4
+                 expected 3. Force ATN v4 here (same pattern as vtl-sdmx + Spark 4). -->
+            <dependencyManagement>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.antlr</groupId>
+                        <artifactId>antlr4-runtime</artifactId>
+                        <version>${antlr4.spark4.version}</version>
+                    </dependency>
+                </dependencies>
+            </dependencyManagement>
+            <dependencies>
+                <dependency>
+                    <groupId>org.antlr</groupId>
+                    <artifactId>antlr4-runtime</artifactId>
+                    <version>${antlr4.spark4.version}</version>
+                </dependency>
+            </dependencies>
         </profile>
         <!-- Internal TCK harness: do not publish to Maven Central on release tags (-Prelease). -->
         <profile>
