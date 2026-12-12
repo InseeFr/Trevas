@@ -19,46 +19,47 @@ public class CastExpression extends ResolvableExpression {
   private final Class<?> target;
   private final ResolvableExpression expr;
 
-  private final String isNotSupported = " is not supported";
-
   public CastExpression(
       Positioned position, ResolvableExpression expr, String mask, Class<?> target)
       throws VtlScriptException {
     super(position);
     this.target = target;
-    var source = expr.getType();
+    Class<?> source = expr.getType();
     if (source.equals(target)) {
       this.expr = expr;
+    } else if (String.class.equals(source)) {
+      this.expr = castString(expr, mask);
+    } else if (Boolean.class.equals(source)) {
+      this.expr = castBoolean(expr);
+    } else if (Long.class.equals(source)) {
+      this.expr = castLong(expr);
+    } else if (Double.class.equals(source)) {
+      this.expr = castDouble(expr);
+    } else if (Instant.class.equals(source)) {
+      if (mask == null || mask.isEmpty()) {
+        throw new InvalidArgumentException("cannot cast date: no mask specified", position);
+      }
+      this.expr = castInstant(expr, mask);
+    } else if (PeriodDuration.class.equals(source)) {
+      this.expr = castPeriodDuration(expr);
+    } else if (Interval.class.equals(source)) {
+      this.expr = castInterval(expr);
+    } else if (OffsetDateTime.class.equals(source)) {
+      this.expr = castOffsetDateTime(expr, mask);
     } else {
-      if (String.class.equals(source)) {
-        this.expr = castString(expr, mask);
-      } else if (Boolean.class.equals(source)) {
-        this.expr = castBoolean(expr);
-      } else if (Long.class.equals(source)) {
-        this.expr = castLong(expr);
-      } else if (Double.class.equals(source)) {
-        this.expr = castDouble(expr);
-      } else if (Instant.class.equals(source)) {
-        if (mask == null || mask.isEmpty()) {
-          throw new InvalidArgumentException("cannot cast date: no mask specified", position);
-        }
-        this.expr = castInstant(expr, mask);
-      } else if (PeriodDuration.class.equals(source)) {
-        this.expr = castPeriodDuration(expr);
-      } else if (Interval.class.equals(source)) {
-        this.expr = castInterval(expr);
-      } else if (OffsetDateTime.class.equals(source)) {
-        this.expr = castOffsetDateTime(expr, mask);
-      } else
-        throw new VtlScriptException(
-            "cast unsupported on expression of type: " + expr.getType(), position);
+      throw new VtlScriptException(
+          "cast unsupported on expression of type: " + source.getSimpleName(), position);
     }
+  }
+
+  private VtlRuntimeException unsupportedCast(String fromType) {
+    return new VtlRuntimeException(
+        new CastException("Cast " + fromType + " to " + getType() + " is not supported", this));
   }
 
   private ResolvableExpression castPeriodDuration(ResolvableExpression expr) {
     if (!String.class.equals(getType())) {
-      throw new VtlRuntimeException(
-          new CastException("Cast duration to " + getType() + isNotSupported, this));
+      throw unsupportedCast("duration");
     }
     return ResolvableExpression.withType(String.class)
         .withPosition(expr)
@@ -71,8 +72,7 @@ public class CastExpression extends ResolvableExpression {
 
   private ResolvableExpression castInterval(ResolvableExpression expr) {
     if (!String.class.equals(getType())) {
-      throw new VtlRuntimeException(
-          new CastException("Cast time_period to " + getType() + isNotSupported, this));
+      throw unsupportedCast("time_period");
     }
     return ResolvableExpression.withType(String.class)
         .withPosition(expr)
@@ -86,8 +86,7 @@ public class CastExpression extends ResolvableExpression {
 
   private ResolvableExpression castOffsetDateTime(ResolvableExpression expr, String mask) {
     if (!String.class.equals(getType())) {
-      throw new VtlRuntimeException(
-          new CastException("Cast time to " + getType() + isNotSupported, this));
+      throw unsupportedCast("time");
     }
     return ResolvableExpression.withType(String.class)
         .withPosition(expr)
@@ -139,8 +138,7 @@ public class CastExpression extends ResolvableExpression {
                 return exprValue ? 1D : 0D;
               });
     }
-    throw new VtlRuntimeException(
-        new CastException("Cast Boolean to " + outputClass + isNotSupported, this));
+    throw unsupportedCast("Boolean");
   }
 
   private ResolvableExpression castDouble(ResolvableExpression expr) {
@@ -180,8 +178,7 @@ public class CastExpression extends ResolvableExpression {
                 if (exprValue == null) return null;
                 return !exprValue.equals(0D);
               });
-    throw new VtlRuntimeException(
-        new CastException("Cast Double to " + outputClass + isNotSupported, this));
+    throw unsupportedCast("Double");
   }
 
   private ResolvableExpression castInstant(ResolvableExpression expr, String mask) {
@@ -207,8 +204,7 @@ public class CastExpression extends ResolvableExpression {
                       new CastException("Failed to cast date to string", e, CastExpression.this));
                 }
               });
-    throw new VtlRuntimeException(
-        new CastException("Cast Date to " + outputClass + isNotSupported, this));
+    throw unsupportedCast("Date");
   }
 
   private ResolvableExpression castLong(ResolvableExpression expr) {
@@ -240,8 +236,7 @@ public class CastExpression extends ResolvableExpression {
                 if (exprValue == null) return null;
                 return !exprValue.equals(0L);
               });
-    throw new VtlRuntimeException(
-        new CastException("Cast Long to " + outputClass + isNotSupported, this));
+    throw unsupportedCast("Long");
   }
 
   private ResolvableExpression castString(ResolvableExpression expr, String mask) {
@@ -404,8 +399,7 @@ public class CastExpression extends ResolvableExpression {
                 }
               });
     } else {
-      throw new VtlRuntimeException(
-          new CastException("Cast String to " + outputClass + isNotSupported, this));
+      throw unsupportedCast("String");
     }
   }
 
