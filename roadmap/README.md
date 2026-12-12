@@ -123,7 +123,7 @@ Also still L:
 
 | Issue | Notes |
 | --- | --- |
-| [#397](https://github.com/InseeFr/Trevas/issues/397) hierarchy (roll-up) | Done locally: modes non_null/non_zero/partial_null (+ others), input default `rule`, output `computed`; RM ex_1–3 green. `condition` clause still unsupported. Close after review. |
+| [#397](https://github.com/InseeFr/Trevas/issues/397) hierarchy (roll-up) | Closed — roll-up landed; TCK zip missing intro ruleset fixed via `TckScriptEnrichment` |
 | [#523](https://github.com/InseeFr/Trevas/issues/523) VTL 2.2 | Grammar regen, visitors, TCK 2.2. Already applied: `sum`/`min`/`max` keep INTEGER ([sdmx-twg/vtl#708](https://github.com/sdmx-twg/vtl/issues/708)); provenance goldens follow that. |
 
 ### XL / research (parked)
@@ -147,5 +147,5 @@ Prefer close as **not planned** or **waiting on TCK/spec** rather than leaving f
 
 1. **S** — done (incl. #327)
 2. **M / temporal / cast** — landed on `feature/time-operators` (merged); coverage EN+FR refreshed
-3. **L remaining 2.1** — `hierarchy` (#397, pending close), `unpivot` (landed), analytics in-memory (landed; AnalyticExecutor prep -> PE), TCK triage
+3. **L remaining 2.1** — `hierarchy` / `unpivot` / in-memory analytics landed. TCK Spark3: **24** fails (was 28): hierarchy+unpivot green after harness prelude. Leftovers: valuedomain `check_hierarchy`, time fixture CSV/types, numeric/agg/analytic structure mismatches, if-then-else / `in` NPEs.
 4. Keep watching TCK pass count after each chunk; refresh EN+FR coverage tables in the same PR
