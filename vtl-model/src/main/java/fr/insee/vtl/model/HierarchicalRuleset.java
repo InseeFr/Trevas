@@ -13,6 +13,7 @@ public class HierarchicalRuleset {
 
   private final List<HierarchicalRule> rules;
   private final String variable;
+  private final boolean onValueDomain;
   private final Class<?> errorCodeType;
   private final Class<?> errorLevelType;
 
@@ -20,17 +21,21 @@ public class HierarchicalRuleset {
    * Constructor.
    *
    * @param rules List of rules.
-   * @param variable Variable concerned.
+   * @param variable Variable or value-domain name from the ruleset signature.
+   * @param onValueDomain {@code true} when defined with {@code valuedomain rule …} (the signature
+   *     name is not a dataset column; measures come from the operand).
    * @param errorCodeType Type of errorcode
    * @param errorLevelType Type of errorlevel
    */
   public HierarchicalRuleset(
       List<HierarchicalRule> rules,
       String variable,
+      boolean onValueDomain,
       Class<?> errorCodeType,
       Class<?> errorLevelType) {
     this.rules = rules;
     this.variable = variable;
+    this.onValueDomain = onValueDomain;
     this.errorCodeType = errorCodeType;
     this.errorLevelType = errorLevelType;
   }
@@ -41,6 +46,11 @@ public class HierarchicalRuleset {
 
   public String getVariable() {
     return variable;
+  }
+
+  /** {@code true} for {@code define hierarchical ruleset … (valuedomain rule …)}. */
+  public boolean isOnValueDomain() {
+    return onValueDomain;
   }
 
   public Class<?> getErrorCodeType() {

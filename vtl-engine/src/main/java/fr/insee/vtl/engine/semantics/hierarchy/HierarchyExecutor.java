@@ -90,6 +90,11 @@ public final class HierarchyExecutor {
       }
       return name;
     }
+    if (ruleset.isOnValueDomain()) {
+      throw new VtlRuntimeException(
+          new InvalidArgumentException(
+              "hierarchy with a valuedomain ruleset requires rule <component>", pos));
+    }
     String fromRuleset = ruleset.getVariable();
     if (dataset.getDataStructure().containsKey(fromRuleset)) {
       return fromRuleset;

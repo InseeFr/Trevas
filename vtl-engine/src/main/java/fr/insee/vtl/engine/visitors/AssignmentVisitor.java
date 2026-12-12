@@ -208,8 +208,8 @@ public class AssignmentVisitor extends VtlBaseVisitor<Object> {
     var pos = fromContext(ctx);
     String rulesetName = ctx.rulesetID().getText();
 
-    // Mix variables and valuedomain. Information useless for now, find use case to do so
     String variable = ctx.hierRuleSignature().IDENTIFIER().getText();
+    boolean onValueDomain = ctx.hierRuleSignature().VALUE_DOMAIN() != null;
 
     Set<Class<?>> erCodeTypes =
         ctx.ruleClauseHierarchical().ruleItemHierarchical().stream()
@@ -417,7 +417,8 @@ public class AssignmentVisitor extends VtlBaseVisitor<Object> {
                       errorLevelExpression);
                 })
             .collect(Collectors.toList());
-    HierarchicalRuleset hr = new HierarchicalRuleset(rules, variable, erCodeType, erLevelType);
+    HierarchicalRuleset hr =
+        new HierarchicalRuleset(rules, variable, onValueDomain, erCodeType, erLevelType);
     Bindings bindings = engine.getBindings(ScriptContext.ENGINE_SCOPE);
     bindings.put(rulesetName, hr);
     return hr;

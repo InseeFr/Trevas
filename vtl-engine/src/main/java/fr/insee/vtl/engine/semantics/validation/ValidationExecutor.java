@@ -294,7 +294,17 @@ public final class ValidationExecutor {
     Structured.Component measure = dsExpr.getDataStructure().getMeasures().get(0);
     Class<?> measureType = measure.getType();
     HierarchicalValidationRuntime runtime = requireHierarchicalRuntime(engine);
-    Map<String, Object> bindings = runtime.columnBindings(dsExpr, componentId, hr.getVariable());
+    // valuedomain rulesets name a domain, not a column — bind the mono-measure instead.
+    String valueColumn = hr.isOnValueDomain() ? measure.getName() : hr.getVariable();
+    if (!hr.isOnValueDomain() && !dsExpr.getDataStructure().containsKey(valueColumn)) {
+      throw new VtlRuntimeException(
+          new InvalidArgumentException(
+              "hierarchical ruleset variable "
+                  + valueColumn
+                  + " is not a component of the check_hierarchy operand",
+              pos));
+    }
+    Map<String, Object> bindings = runtime.columnBindings(dsExpr, componentId, valueColumn);
     Map<String, Dataset.Role> roles = hierarchicalRuleRoles();
     Class errorCodeType = hr.getErrorCodeType();
     Class errorLevelType = hr.getErrorLevelType();

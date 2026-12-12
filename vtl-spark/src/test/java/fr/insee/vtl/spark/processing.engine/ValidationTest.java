@@ -760,6 +760,25 @@ public class ValidationTest {
   }
 
   @Test
+  public void checkHierarchyValuedomainBindsMeasureNotDomainName() throws ScriptException {
+    // SDMX-VTL TCK uses `valuedomain rule VD_1` — VD_1 is not a dataset column; bind Me_1.
+    ScriptContext context = engine.getContext();
+    context.setAttribute("DS_1", DS_1_HR, ScriptContext.ENGINE_SCOPE);
+    engine.eval(
+        """
+        define hierarchical ruleset HR_vd (valuedomain rule VD_1) is
+        R020 : B = M + N + O errorlevel 5;
+        R030 : C = P + Q errorcode "XX" errorlevel 5;
+        R070 : G = B + C
+        end hierarchical ruleset;
+        DS_r := check_hierarchy(DS_1, HR_vd rule Id_2 partial_null all);
+        """);
+    Dataset dsR = (Dataset) engine.getContext().getAttribute("DS_r");
+    assertThat(dsR).isNotNull();
+    assertThat(dsR.getDataStructure()).containsKeys("Id_2", "ruleid", "bool_var", "imbalance");
+  }
+
+  @Test
   public void checkHierarchyOutputMode() throws ScriptException {
     ScriptContext context = engine.getContext();
     context.setAttribute("DS_1", DS_1_HR, ScriptContext.ENGINE_SCOPE);
