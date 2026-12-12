@@ -6,6 +6,7 @@ import fr.insee.vtl.antlr.runtime.Token;
 import fr.insee.vtl.antlr.runtime.tree.TerminalNode;
 import fr.insee.vtl.engine.VtlScriptEngine;
 import fr.insee.vtl.engine.exceptions.FunctionNotFoundException;
+import fr.insee.vtl.engine.exceptions.InvalidArgumentException;
 import fr.insee.vtl.engine.exceptions.VtlRuntimeException;
 import fr.insee.vtl.engine.expressions.CastExpression;
 import fr.insee.vtl.engine.semantics.functions.DatasetScalarFunctionExecutor;
@@ -90,6 +91,16 @@ public class GenericFunctionsVisitor extends VtlBaseVisitor<ResolvableExpression
         maskNode == null
             ? null
             : maskNode.getText().replace("\"", "").replace("YYYY", "yyyy").replace("DD", "dd");
+    Positioned pos = fromContext(ctx);
+    if (ctx.valueDomainName() != null && ctx.basicScalarType() == null) {
+      throw new VtlRuntimeException(
+          new InvalidArgumentException(
+              "cast to valuedomain is not supported (no bound value domain registry)", pos));
+    }
+    if (ctx.basicScalarType() == null) {
+      throw new VtlRuntimeException(
+          new InvalidArgumentException("cast requires a basic scalar type target", pos));
+    }
     Token symbol = ((TerminalNode) ctx.basicScalarType().getChild(0)).getSymbol();
     Integer basicScalarType = symbol.getType();
     String basicScalarText = symbol.getText();
@@ -97,12 +108,10 @@ public class GenericFunctionsVisitor extends VtlBaseVisitor<ResolvableExpression
     Class<?> outputClass = getOutputClass(basicScalarType, basicScalarText);
 
     if (Object.class.equals(expression.getType())) {
-      return ResolvableExpression.withType(outputClass)
-          .withPosition(fromContext(ctx))
-          .using(c -> null);
+      return ResolvableExpression.withType(outputClass).withPosition(pos).using(c -> null);
     }
     try {
-      return new CastExpression(fromContext(ctx), expression, mask, outputClass);
+      return new CastExpression(pos, expression, mask, outputClass);
     } catch (VtlScriptException e) {
       throw new VtlRuntimeException(e);
     }
