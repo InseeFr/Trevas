@@ -388,14 +388,17 @@ public final class ValidationExecutor {
 
     List<String> codeItems = rule.getCodeItems();
     Map<String, Object> ruleBindings = extractRuleBindings(bindings, codeItems);
-    if (Boolean.FALSE.equals(shouldProduceOutputLine(codeItems, ruleBindings, validationMode))) {
-      return null;
+    // Always emit one output line per rule (needed for validationOutput all / TCK). The
+    // validation mode only decides whether bool_var / imbalance are evaluated.
+    Boolean expression = null;
+    Double left = null;
+    Double right = null;
+    if (Boolean.TRUE.equals(shouldProduceOutputLine(codeItems, ruleBindings, validationMode))) {
+      ruleBindings = buildBindingsWithDefault(ruleBindings, codeItems, validationMode, measureType);
+      expression = resolveBoolean(rule.getExpression(), ruleBindings);
+      left = resolveDouble(rule.getLeftExpression(), ruleBindings);
+      right = resolveDouble(rule.getRightExpression(), ruleBindings);
     }
-    ruleBindings = buildBindingsWithDefault(ruleBindings, codeItems, validationMode, measureType);
-
-    Boolean expression = resolveBoolean(rule.getExpression(), ruleBindings);
-    Double left = resolveDouble(rule.getLeftExpression(), ruleBindings);
-    Double right = resolveDouble(rule.getRightExpression(), ruleBindings);
 
     return engine.executeCalc(
         filtered,
@@ -536,17 +539,17 @@ public final class ValidationExecutor {
     ResolvableExpression errorCodeExpr = rule.getErrorCodeExpression();
     ResolvableExpression errorLevelExpr = rule.getErrorLevelExpression();
 
+    // check_hierarchy copies rule errorcode/errorlevel into every output line when defined
+    // (including valid and non-evaluated rows); see SDMX-VTL Check hierarchy ex_1.
     ResolvableExpression errorCode =
         ResolvableExpression.withType(errorCodeType)
             .withPosition(pos)
             .using(
                 context -> {
-                  if (errorCodeExpr == null || expression == null) return null;
+                  if (errorCodeExpr == null) return null;
                   Map<String, Object> ctx = (Map<String, Object>) context;
                   Object code = errorCodeExpr.resolve(ctx);
-                  return code != null && expression.equals(Boolean.FALSE)
-                      ? errorCodeType.cast(code)
-                      : null;
+                  return code == null ? null : errorCodeType.cast(code);
                 });
 
     ResolvableExpression errorLevel =
@@ -554,12 +557,10 @@ public final class ValidationExecutor {
             .withPosition(pos)
             .using(
                 context -> {
-                  if (errorLevelExpr == null || expression == null) return null;
+                  if (errorLevelExpr == null) return null;
                   Map<String, Object> ctx = (Map<String, Object>) context;
                   Object level = errorLevelExpr.resolve(ctx);
-                  return level != null && expression.equals(Boolean.FALSE)
-                      ? errorLevelType.cast(level)
-                      : null;
+                  return level == null ? null : errorLevelType.cast(level);
                 });
 
     ResolvableExpression imbalance =
