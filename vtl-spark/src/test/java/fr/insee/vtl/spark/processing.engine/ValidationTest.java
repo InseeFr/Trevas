@@ -896,15 +896,9 @@ public class ValidationTest {
     assertThat(mapsWithoutNull(dsRAll))
         .isEqualTo(
             List.of(
-                hrRow("A", "R010", "null", "null", "null", 5L),
                 hrRow("B", "R020", true, 0L, "null", 5L),
                 hrRow("C", "R030", true, 0L, "XX", 5L),
-                hrRow("D", "R040", "null", "null", "null", 1L),
-                hrRow("E", "R050", "null", "null", "null", 0L),
-                hrRow("F", "R060", "null", "null", "null", 7L),
                 hrRow("G", "R070", false, 8L, "null", "null"),
-                hrRow("H", "R080", "null", "null", "null", 0L),
-                hrRow("I", "R090", "null", "null", "YY", 0L),
                 hrRow("M", "R100", false, -3L, "null", 5L),
                 hrRow("M", "R110", true, -17L, "null", 5L)));
     assertThat(dsRAll.getDataStructure())
@@ -921,15 +915,9 @@ public class ValidationTest {
     assertThat(mapsWithoutNull(dsRAllMeasures))
         .isEqualTo(
             List.of(
-                hrRowMeasures("A", "R010", "null", "null", "null", 5L, 5L),
                 hrRowMeasures("B", "R020", true, 0L, "null", 5L, 11L),
                 hrRowMeasures("C", "R030", true, 0L, "XX", 5L, 0L),
-                hrRowMeasures("D", "R040", "null", "null", "null", 1L, 5L),
-                hrRowMeasures("E", "R050", "null", "null", "null", 0L, 5L),
-                hrRowMeasures("F", "R060", "null", "null", "null", 7L, 5L),
                 hrRowMeasures("G", "R070", false, 8L, "null", "null", 19L),
-                hrRowMeasures("H", "R080", "null", "null", "null", 0L, "null"),
-                hrRowMeasures("I", "R090", "null", "null", "YY", 0L, 14L),
                 hrRowMeasures("M", "R100", false, -3L, "null", 5L, 2L),
                 hrRowMeasures("M", "R110", true, -17L, "null", 5L, 2L)));
     assertThat(dsRAllMeasures.getDataStructure())
@@ -961,15 +949,9 @@ public class ValidationTest {
     assertThat(mapsWithoutNull((Dataset) engine.getContext().getAttribute("DS_r_non_null")))
         .isEqualTo(
             List.of(
-                hrRow("A", "R010", "null", "null", "null", 5L),
                 hrRow("B", "R020", true, 0L, "null", 5L),
                 hrRow("C", "R030", true, 0L, "XX", 5L),
-                hrRow("D", "R040", "null", "null", "null", 1L),
-                hrRow("E", "R050", "null", "null", "null", 0L),
-                hrRow("F", "R060", "null", "null", "null", 7L),
                 hrRow("G", "R070", false, 8L, "null", "null"),
-                hrRow("H", "R080", "null", "null", "null", 0L),
-                hrRow("I", "R090", "null", "null", "YY", 0L),
                 hrRow("M", "R100", false, -3L, "null", 5L),
                 hrRow("M", "R110", true, -17L, "null", 5L)));
     assertThat(mapsWithoutNull((Dataset) engine.getContext().getAttribute("DS_r_non_zero")))
@@ -980,7 +962,6 @@ public class ValidationTest {
                 hrRow("C", "R030", true, 0L, "XX", 5L),
                 hrRow("D", "R040", false, -3L, "null", 1L),
                 hrRow("E", "R050", "null", "null", "null", 0L),
-                hrRow("F", "R060", "null", "null", "null", 7L),
                 hrRow("G", "R070", false, 8L, "null", "null"),
                 hrRow("H", "R080", "null", "null", "null", 0L),
                 hrRow("I", "R090", false, -5L, "YY", 0L),
@@ -994,7 +975,6 @@ public class ValidationTest {
                 hrRow("C", "R030", true, 0L, "XX", 5L),
                 hrRow("D", "R040", "null", "null", "null", 1L),
                 hrRow("E", "R050", "null", "null", "null", 0L),
-                hrRow("F", "R060", "null", "null", "null", 7L),
                 hrRow("G", "R070", false, 8L, "null", "null"),
                 hrRow("H", "R080", "null", "null", "null", 0L),
                 hrRow("I", "R090", "null", "null", "YY", 0L),
@@ -1008,7 +988,6 @@ public class ValidationTest {
                 hrRow("C", "R030", true, 0L, "XX", 5L),
                 hrRow("D", "R040", false, -3L, "null", 1L),
                 hrRow("E", "R050", "null", "null", "null", 0L),
-                hrRow("F", "R060", "null", "null", "null", 7L),
                 hrRow("G", "R070", false, 8L, "null", "null"),
                 hrRow("H", "R080", "null", "null", "null", 0L),
                 hrRow("I", "R090", false, -5L, "YY", 0L),

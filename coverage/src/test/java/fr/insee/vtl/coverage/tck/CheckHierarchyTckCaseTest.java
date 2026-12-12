@@ -7,6 +7,7 @@ import java.util.List;
 import org.apache.spark.sql.SparkSession;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 class CheckHierarchyTckCaseTest {
@@ -20,6 +21,9 @@ class CheckHierarchyTckCaseTest {
     executor = new TckCaseExecutor(TckSparkScriptEngines.createVtlOnSpark(spark));
   }
 
+  @Disabled(
+      "v2.1.zip Check hierarchy ex_1 DS_r includes F under partial_null though no involved "
+          + "Code Item exists in DS_1; contradicts check_hierarchy content.rst. Track upstream.")
   @Test
   void checkHierarchyEx1() throws Exception {
     InputStream raw = getClass().getClassLoader().getResourceAsStream("v2.1.zip");
