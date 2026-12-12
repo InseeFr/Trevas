@@ -57,4 +57,13 @@ class TckScriptEnrichmentTest {
         "define hierarchical ruleset HR_1 (valuedomain rule VD_1) is R050 : E = T; end hierarchical ruleset;";
     assertThat(TckScriptEnrichment.enrich(path, script)).isEqualTo(script);
   }
+
+  @Test
+  void rewritesElementOfValueDomainToRmList() {
+    String path = "Comparison operators » Element of » ex_3 » ex_3";
+    String script = "DS_r := DS_1#Id_2 in myGeoValueDomain;";
+    String enriched = TckScriptEnrichment.enrich(path, script);
+    assertThat(enriched).contains(TckScriptEnrichment.ELEMENT_OF_MY_GEO_LIST);
+    assertThat(enriched).doesNotContain("myGeoValueDomain");
+  }
 }

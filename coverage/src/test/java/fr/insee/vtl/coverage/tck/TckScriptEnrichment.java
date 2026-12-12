@@ -40,6 +40,13 @@ public final class TckScriptEnrichment {
 
   private TckScriptEnrichment() {}
 
+  /**
+   * Element of RM intro value domain ({@code myGeoValueDomain}); the zip only ships {@code in
+   * myGeoValueDomain} without binding the enumerated set.
+   */
+  static final String ELEMENT_OF_MY_GEO_LIST =
+      "{ \"AF\", \"BS\", \"FJ\", \"GA\", \"KH\", \"MO\", \"PK\", \"QA\", \"UG\" }";
+
   public static String enrich(String displayPath, String script) {
     if (script == null || script.isBlank()) {
       return script;
@@ -49,6 +56,9 @@ public final class TckScriptEnrichment {
     }
     if (needsCheckHierarchyR050(displayPath, script)) {
       return injectCheckHierarchyR050(script);
+    }
+    if (needsElementOfMyGeo(displayPath, script)) {
+      return script.replace("myGeoValueDomain", ELEMENT_OF_MY_GEO_LIST);
     }
     return script;
   }
@@ -71,6 +81,13 @@ public final class TckScriptEnrichment {
       return false;
     }
     return script.contains("define hierarchical ruleset") && script.contains("R040");
+  }
+
+  private static boolean needsElementOfMyGeo(String displayPath, String script) {
+    if (displayPath == null || !displayPath.contains("Element of")) {
+      return false;
+    }
+    return script.contains("myGeoValueDomain") && !script.contains("{");
   }
 
   /** Insert RM {@code R050} after {@code R040} (zip omits the rule). */
