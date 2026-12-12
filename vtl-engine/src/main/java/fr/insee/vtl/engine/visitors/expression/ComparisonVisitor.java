@@ -5,6 +5,7 @@ import static fr.insee.vtl.engine.VtlScriptEngine.fromContext;
 import fr.insee.vtl.antlr.runtime.Token;
 import fr.insee.vtl.antlr.runtime.tree.TerminalNode;
 import fr.insee.vtl.engine.exceptions.ConflictingTypesException;
+import fr.insee.vtl.engine.exceptions.UndefinedVariableException;
 import fr.insee.vtl.engine.exceptions.VtlRuntimeException;
 import fr.insee.vtl.engine.utils.TypeChecking;
 import fr.insee.vtl.engine.visitors.expression.functions.GenericFunctionsVisitor;
@@ -72,8 +73,10 @@ public class ComparisonVisitor extends VtlBaseVisitor<ResolvableExpression> {
   @Override
   public ResolvableExpression visitInNotInExpr(VtlParser.InNotInExprContext ctx) {
     try {
-      List<ResolvableExpression> parameters =
-          List.of(exprVisitor.visit(ctx.left), visit(ctx.lists()));
+      ResolvableExpression left = exprVisitor.visit(ctx.left);
+      ResolvableExpression right =
+          ctx.lists() != null ? visit(ctx.lists()) : resolveValueDomainList(ctx.valueDomainID());
+      List<ResolvableExpression> parameters = List.of(left, right);
       Positioned pos = fromContext(ctx);
 
       return switch (ctx.op.getType()) {
@@ -84,6 +87,27 @@ public class ComparisonVisitor extends VtlBaseVisitor<ResolvableExpression> {
     } catch (VtlScriptException e) {
       throw new VtlRuntimeException(e);
     }
+  }
+
+  /**
+   * {@code expr in valueDomainId}: the grammar allows a domain name; Trevas resolves a bound {@link
+   * List} / {@link ListExpression} under that name (TCK intros omit formal valuedomain defines).
+   */
+  private ResolvableExpression resolveValueDomainList(VtlParser.ValueDomainIDContext ctx) {
+    if (ctx == null) {
+      throw new IllegalStateException("in/not_in without lists or value domain id");
+    }
+    String name = ctx.getText();
+    Positioned pos = fromContext(ctx);
+    Object binding = exprVisitor.lookupBinding(name);
+    if (binding instanceof ListExpression listExpression) {
+      return listExpression;
+    }
+    if (binding instanceof List<?> list) {
+      Class<?> type = list.isEmpty() ? String.class : list.get(0).getClass();
+      return ListExpression.withContainedType(List.copyOf(list), type, pos);
+    }
+    throw new VtlRuntimeException(new UndefinedVariableException(name, pos));
   }
 
   @Override

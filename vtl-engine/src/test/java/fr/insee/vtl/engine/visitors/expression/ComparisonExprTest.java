@@ -218,5 +218,12 @@ public class ComparisonExprTest {
     //            engine.eval("res := \"string is not number\" in {1, 2, 3};");
     //        });
 
+    engine
+        .getContext()
+        .setAttribute("myGeoValueDomain", List.of("AF", "BS", "MO"), ScriptContext.ENGINE_SCOPE);
+    engine.eval("resVd := \"BS\" in myGeoValueDomain;");
+    assertThat((Boolean) engine.getContext().getAttribute("resVd")).isTrue();
+    engine.eval("resVd2 := \"ZZ\" in myGeoValueDomain;");
+    assertThat((Boolean) engine.getContext().getAttribute("resVd2")).isFalse();
   }
 }
