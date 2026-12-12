@@ -2,8 +2,8 @@ package fr.insee.vtl.engine.semantics.membership;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import fr.insee.vtl.engine.utils.DefaultMeasureNames;
 import fr.insee.vtl.model.Dataset;
+import fr.insee.vtl.model.DefaultMeasureNames;
 import fr.insee.vtl.model.Structured;
 import java.util.List;
 import org.junit.jupiter.api.Test;

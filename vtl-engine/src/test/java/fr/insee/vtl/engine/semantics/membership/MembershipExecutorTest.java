@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.insee.vtl.engine.processors.InMemoryProcessingEngine;
 import fr.insee.vtl.engine.samples.DatasetSamples;
-import fr.insee.vtl.engine.utils.DefaultMeasureNames;
 import fr.insee.vtl.model.Dataset;
 import fr.insee.vtl.model.DatasetExpression;
+import fr.insee.vtl.model.DefaultMeasureNames;
 import fr.insee.vtl.model.InMemoryDataset;
 import fr.insee.vtl.model.Positioned;
 import fr.insee.vtl.model.Structured;

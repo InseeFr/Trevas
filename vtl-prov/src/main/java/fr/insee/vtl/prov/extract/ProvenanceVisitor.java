@@ -4,7 +4,7 @@ import fr.insee.vtl.antlr.runtime.CharStream;
 import fr.insee.vtl.antlr.runtime.ParserRuleContext;
 import fr.insee.vtl.antlr.runtime.Token;
 import fr.insee.vtl.antlr.runtime.misc.Interval;
-import fr.insee.vtl.engine.utils.DefaultMeasureNames;
+import fr.insee.vtl.model.DefaultMeasureNames;
 import fr.insee.vtl.model.Structured.Component;
 import fr.insee.vtl.model.Structured.DataStructure;
 import fr.insee.vtl.parser.VtlBaseVisitor;

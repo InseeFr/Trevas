@@ -1,11 +1,7 @@
-package fr.insee.vtl.engine.utils;
+package fr.insee.vtl.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import fr.insee.vtl.model.Dataset;
-import fr.insee.vtl.model.DatasetExpression;
-import fr.insee.vtl.model.Positioned;
-import fr.insee.vtl.model.Structured;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

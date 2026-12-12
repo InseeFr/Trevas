@@ -13,9 +13,8 @@ import static org.apache.spark.sql.functions.min;
 import static org.apache.spark.sql.functions.sum;
 import static scala.collection.JavaConverters.iterableAsScalaIterable;
 
-import fr.insee.vtl.engine.exceptions.VtlRuntimeException;
-import fr.insee.vtl.engine.semantics.validation.HierarchicalValidationRuntime;
 import fr.insee.vtl.model.*;
+import fr.insee.vtl.model.HierarchicalValidationRuntime;
 import java.util.*;
 import java.util.stream.Collectors;
 import javax.script.ScriptEngine;
@@ -71,7 +70,7 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
   private static Column convertAggregation(String columnName, AggregationExpression expression)
       throws UnsupportedOperationException {
     Column column;
-    String sourceColumn = sparkAggregationSourceColumn(columnName);
+    String sourceColumn = expression.sourceColumn().orElse(columnName);
     if (expression instanceof AggregationExpression.ViralMinAggregationExpression) {
       Column c = SparkUtils.safeCol(sourceColumn);
       column = when(sum(c.isNull().cast("int")).gt(0), lit(null)).otherwise(min(c));
@@ -99,15 +98,6 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
       throw new UnsupportedOperationException("unknown aggregation " + expression.getClass());
     }
     return column.alias(columnName);
-  }
-
-  private static String sparkAggregationSourceColumn(String outputColumnName) {
-    String marker = "__src_";
-    int at = outputColumnName.indexOf(marker);
-    if (outputColumnName.startsWith("__having_") && at > 0) {
-      return outputColumnName.substring(at + marker.length());
-    }
-    return outputColumnName;
   }
 
   //    todo need to add unit test
@@ -286,11 +276,9 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
                 try {
                   SparkRowMap context = new SparkRowMap(row);
                   return SparkDataset.toSparkValue(expression.resolve(context));
-                } catch (VtlRuntimeException e) {
-                  // VtlRuntimeException already wraps the real VTL error, re-throw it
+                } catch (RuntimeException e) {
                   throw e;
                 } catch (Exception e) {
-                  // Wrap any other exception to provide context
                   throw new RuntimeException(
                       "Error in UDF for column '" + name + "': " + e.getMessage(), e);
                 }
@@ -475,7 +463,7 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
     List<Component> components = new ArrayList<>(left.getIdentifiers());
     components.add(
         new Component(
-            fr.insee.vtl.engine.utils.DefaultMeasureNames.BOOL_VAR, Boolean.class, Role.MEASURE));
+            fr.insee.vtl.model.DefaultMeasureNames.BOOL_VAR, Boolean.class, Role.MEASURE));
     return new Structured.DataStructure(components);
   }
 
@@ -519,19 +507,17 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
     }
     selectCols.add(
         coalesce(SparkUtils.safeCol("__exists"), lit(false))
-            .as(fr.insee.vtl.engine.utils.DefaultMeasureNames.BOOL_VAR));
+            .as(fr.insee.vtl.model.DefaultMeasureNames.BOOL_VAR));
     Dataset<Row> result = joined.select(selectCols.toArray(new Column[0]));
 
     if ("true".equals(retainMode)) {
       result =
           result.filter(
-              SparkUtils.safeCol(fr.insee.vtl.engine.utils.DefaultMeasureNames.BOOL_VAR)
-                  .equalTo(true));
+              SparkUtils.safeCol(fr.insee.vtl.model.DefaultMeasureNames.BOOL_VAR).equalTo(true));
     } else if ("false".equals(retainMode)) {
       result =
           result.filter(
-              SparkUtils.safeCol(fr.insee.vtl.engine.utils.DefaultMeasureNames.BOOL_VAR)
-                  .equalTo(false));
+              SparkUtils.safeCol(fr.insee.vtl.model.DefaultMeasureNames.BOOL_VAR).equalTo(false));
     }
     return new SparkDatasetExpression(new SparkDataset(result, dataRoles), left);
   }
@@ -727,18 +713,21 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
   }
 
   @Override
-  public DatasetExpression filterKeepingSchema(DatasetExpression expression, String filterText) {
+  public DatasetExpression filterEqualKeepingSchema(
+      DatasetExpression expression, String column, String equalValue) {
     SparkDataset dataset = asSparkDataset(expression);
     Dataset<Row> ds = dataset.getSparkDataset();
     try {
-      Dataset<Row> result = ds.filter(filterText);
+      Dataset<Row> result = ds.filter(SparkUtils.safeCol(column).equalTo(lit(equalValue)));
       if (result.isEmpty()) {
         result = ds.limit(1);
       }
       return new SparkDatasetExpression(new SparkDataset(result, getRoleMap(dataset)), expression);
     } catch (Exception e) {
       return executeFilter(
-          expression, ResolvableExpression.withType(Boolean.class).using(c -> null), filterText);
+          expression,
+          ResolvableExpression.withType(Boolean.class).using(c -> null),
+          column + " = \"" + equalValue + "\"");
     }
   }
 
