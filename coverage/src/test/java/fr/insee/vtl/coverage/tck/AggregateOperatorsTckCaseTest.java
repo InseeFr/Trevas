@@ -32,11 +32,7 @@ class AggregateOperatorsTckCaseTest {
               .filter(
                   c -> {
                     String path = c.displayPath();
-                    // Aggregate invocation ex_2 / Analytic invocation expect Number for sum of
-                    // Integer; VTL keeps INTEGER (see Sum ex_1 + sdmx-twg/vtl#708). Skip fixture
-                    // mismatches rather than promoting sum to Double.
-                    if (path.contains("Aggregate invocation » ex_2")
-                        || path.contains("Analytic invocation » ex_1")) {
+                    if (TckKnownFixtureGaps.shouldSkip(path)) {
                       return false;
                     }
                     return path.contains("Aggregate invocation")

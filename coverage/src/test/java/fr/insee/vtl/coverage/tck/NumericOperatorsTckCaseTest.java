@@ -32,8 +32,7 @@ class NumericOperatorsTckCaseTest {
               .filter(
                   c -> {
                     String path = c.displayPath();
-                    // Random: VTL 2.1 does not specify the PRNG; TCK pins opaque reference values.
-                    if (path.contains("Random")) {
+                    if (TckKnownFixtureGaps.shouldSkip(path)) {
                       return false;
                     }
                     return path.contains("Logarithm")
