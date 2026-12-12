@@ -35,6 +35,10 @@ mvn clean install -pl coverage -am -DskipTests --batch-mode -Pspark4-tck
 mvn test -pl coverage --batch-mode -Pspark4-tck
 ```
 
+Le profile `spark4-tck` force `antlr4-runtime` 4.13.2 (ATN v4). Sans ça, le BOM parent
+reste sur 4.9.3 et le parseur SQL Spark 4 plante (`InvalidClassException` ATN version 4
+expected 3) sur le chemin `expr()` / `executeCalcInterpreted`.
+
 ### Rapport lisible après les tests
 
 ```shell
