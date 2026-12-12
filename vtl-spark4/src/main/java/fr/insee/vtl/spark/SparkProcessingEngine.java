@@ -68,8 +68,6 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
     return roles;
   }
 
-  // TODO (expression instanceof MinAggregationExpression)
-  // TODO column = stddev_pop(columnName);
   private static Column convertAggregation(String columnName, AggregationExpression expression)
       throws UnsupportedOperationException {
     Column column;
@@ -261,7 +259,7 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
     Column structColumns =
         struct(
             java.util.Arrays.stream(interpreted.schema().fields())
-                .map(field -> col(field.name()).as(field.name(), field.metadata()))
+                .map(field -> SparkUtils.safeCol(field.name()).as(field.name(), field.metadata()))
                 .toArray(Column[]::new));
     for (var name : expressions.keySet()) {
       // Ignore the columns that already exist.
@@ -607,8 +605,8 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
     // step 2: call analytic func on window spec
     Column column =
         switch (function) {
-          case LEAD -> lead(sourceColName, offset).over(windowSpec);
-          case LAG -> lag(sourceColName, offset).over(windowSpec);
+          case LEAD -> lead(SparkUtils.safeCol(sourceColName), offset).over(windowSpec);
+          case LAG -> lag(SparkUtils.safeCol(sourceColName), offset).over(windowSpec);
           default -> throw UNKNOWN_ANALYTIC_FUNCTION;
         };
     var result = sparkDataset.getSparkDataset().withColumn(targetColName, column);
@@ -635,8 +633,10 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
         sparkDataset
             .getSparkDataset()
             .withColumn(totalColName, sum(SparkUtils.safeCol(sourceColName)).over(windowSpec))
-            .withColumn(targetColName, SparkUtils.safeCol(sourceColName).divide(col(totalColName)))
-            .drop(totalColName);
+            .withColumn(
+                targetColName,
+                SparkUtils.safeCol(sourceColName).divide(SparkUtils.safeCol(totalColName)))
+            .drop(SparkUtils.safeCol(totalColName));
     // 2.3 without the calc clause, we need to overwrite the measure columns with the result column
     return new SparkDatasetExpression(new SparkDataset(result), dataset);
   }
@@ -783,7 +783,7 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
         sparkDataset
             .groupBy(groupByCols)
             .pivot(SparkUtils.safeCol(idName))
-            .agg(functions.first(meName));
+            .agg(functions.first(SparkUtils.safeCol(meName)));
 
     return new SparkDatasetExpression(new SparkDataset(result), pos);
   }
