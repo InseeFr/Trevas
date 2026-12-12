@@ -69,6 +69,13 @@ public final class AggrClauseExecutor {
         AggregationCollectors.fromAggrClause(
             ctx, grouping.dataset().getDataStructure(), fromContext(ctx));
 
+    HavingPlanner.Plan havingPlan =
+        HavingPlanner.plan(ctx.havingClause(), grouping.dataset().getDataStructure(), collectorMap);
+    if (!havingPlan.extraCollectors().isEmpty()) {
+      collectorMap = new LinkedHashMap<>(collectorMap);
+      collectorMap.putAll(havingPlan.extraCollectors());
+    }
+
     AggregationViralPropagation viralPropagation =
         grouping.groupByKeys().isEmpty()
             ? AggregationViralPropagation.INVOCATION_GLOBAL
@@ -79,8 +86,11 @@ public final class AggrClauseExecutor {
             grouping.groupByKeys(),
             collectorMap,
             viralPropagation);
-    return AggregationResults.withStructure(
-        processingEngine.executeAggr(grouping.dataset(), grouping.groupByKeys(), plan.collectors()),
-        plan.structure());
+    DatasetExpression aggregated =
+        AggregationResults.withStructure(
+            processingEngine.executeAggr(
+                grouping.dataset(), grouping.groupByKeys(), plan.collectors()),
+            plan.structure());
+    return HavingPlanner.apply(aggregated, havingPlan, processingEngine);
   }
 }

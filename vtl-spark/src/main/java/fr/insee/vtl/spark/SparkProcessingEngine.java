@@ -70,32 +70,47 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
 
   private static Column convertAggregation(String columnName, AggregationExpression expression)
       throws UnsupportedOperationException {
+    // Having temps are named __having_N__src_<measure>: aggregate measure, alias full key.
+    String sourceColumn = sparkAggregationSourceColumn(columnName);
     Column column;
-    if (expression instanceof MinAggregationExpression) {
-      column = min(SparkUtils.safeCol(columnName));
+    if (expression instanceof ViralMinAggregationExpression) {
+      // NULL prevails: if any null in the group, result is null (Spark min skips nulls).
+      Column c = SparkUtils.safeCol(sourceColumn);
+      column = when(sum(c.isNull().cast("int")).gt(0), lit(null)).otherwise(min(c));
+    } else if (expression instanceof MinAggregationExpression) {
+      column = min(SparkUtils.safeCol(sourceColumn));
     } else if (expression instanceof MaxAggregationExpression) {
-      column = max(SparkUtils.safeCol(columnName));
+      column = max(SparkUtils.safeCol(sourceColumn));
     } else if (expression instanceof AverageAggregationExpression) {
-      column = avg(SparkUtils.safeCol(columnName));
+      column = avg(SparkUtils.safeCol(sourceColumn));
     } else if (expression instanceof SumAggregationExpression) {
-      column = sum(SparkUtils.safeCol(columnName));
+      column = sum(SparkUtils.safeCol(sourceColumn));
     } else if (expression instanceof CountAggregationExpression) {
       column = count("*");
     } else if (expression instanceof MedianAggregationExpression) {
-      column =
-          percentile_approx(SparkUtils.safeCol(columnName), lit(0.5), lit(DEFAULT_MEDIAN_ACCURACY));
+      // Exact median (percentile_approx is approximate and fails small even-sized groups).
+      column = percentile(SparkUtils.safeCol(sourceColumn), lit(0.5));
     } else if (expression instanceof StdDevPopAggregationExpression) {
-      column = stddev_pop(SparkUtils.safeCol(columnName));
+      column = stddev_pop(SparkUtils.safeCol(sourceColumn));
     } else if (expression instanceof StdDevSampAggregationExpression) {
-      column = stddev_samp(SparkUtils.safeCol(columnName));
+      column = stddev_samp(SparkUtils.safeCol(sourceColumn));
     } else if (expression instanceof VarPopAggregationExpression) {
-      column = var_pop(SparkUtils.safeCol(columnName));
+      column = var_pop(SparkUtils.safeCol(sourceColumn));
     } else if (expression instanceof VarSampAggregationExpression) {
-      column = var_samp(SparkUtils.safeCol(columnName));
+      column = var_samp(SparkUtils.safeCol(sourceColumn));
     } else {
       throw new UnsupportedOperationException("unknown aggregation " + expression.getClass());
     }
     return column.alias(columnName);
+  }
+
+  private static String sparkAggregationSourceColumn(String outputColumnName) {
+    String marker = "__src_";
+    int at = outputColumnName.indexOf(marker);
+    if (outputColumnName.startsWith("__having_") && at > 0) {
+      return outputColumnName.substring(at + marker.length());
+    }
+    return outputColumnName;
   }
 
   //    todo need to add unit test
@@ -570,8 +585,7 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
           case MIN -> min(safeCol).over(windowSpec);
           case MAX -> max(safeCol).over(windowSpec);
           case AVG -> avg(safeCol).over(windowSpec);
-          case MEDIAN ->
-              percentile_approx(safeCol, lit(0.5), lit(DEFAULT_MEDIAN_ACCURACY)).over(windowSpec);
+          case MEDIAN -> percentile(safeCol, lit(0.5)).over(windowSpec);
           case STDDEV_POP -> stddev_pop(safeCol).over(windowSpec);
           case STDDEV_SAMP -> stddev_samp(safeCol).over(windowSpec);
           case VAR_POP -> var_pop(safeCol).over(windowSpec);

@@ -8,6 +8,7 @@ import fr.insee.vtl.engine.exceptions.VtlRuntimeException;
 import fr.insee.vtl.engine.visitors.expression.ExpressionVisitor;
 import fr.insee.vtl.model.*;
 import fr.insee.vtl.parser.VtlParser;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -29,7 +30,9 @@ public final class AggregateInvocationExecutor {
         GroupingResolver.resolve(input, ctx.groupingClause(), expressionVisitor, processingEngine);
 
     Map<String, AggregationExpression> collectors =
-        AggregationCollectors.fromAggrDatasetInvocation(ctx, grouping.dataset(), fromContext(ctx));
+        new LinkedHashMap<>(
+            AggregationCollectors.fromAggrDatasetInvocation(
+                ctx, grouping.dataset(), fromContext(ctx)));
 
     if (collectors.isEmpty()) {
       throw new VtlRuntimeException(
@@ -37,6 +40,10 @@ public final class AggregateInvocationExecutor {
               "aggregate invocation requires at least one measure in the dataset",
               fromContext(ctx)));
     }
+
+    HavingPlanner.Plan havingPlan =
+        HavingPlanner.plan(ctx.havingClause(), grouping.dataset().getDataStructure(), collectors);
+    collectors.putAll(havingPlan.extraCollectors());
 
     AggregationViralPropagation viralPropagation =
         grouping.groupByKeys().isEmpty()
@@ -48,13 +55,13 @@ public final class AggregateInvocationExecutor {
             grouping.groupByKeys(),
             collectors,
             viralPropagation);
+
     DatasetExpression result =
         AggregationResults.withStructure(
             processingEngine.executeAggr(
                 grouping.dataset(), grouping.groupByKeys(), plan.collectors()),
             plan.structure());
 
-    return HavingClauseApplier.apply(
-        result, ctx.havingClause(), expressionVisitor, processingEngine);
+    return HavingPlanner.apply(result, havingPlan, processingEngine);
   }
 }

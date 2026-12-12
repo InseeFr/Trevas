@@ -229,6 +229,47 @@ public class AggregationExpression
   }
 
   /**
+   * Min with nulls-first semantics for viral attribute aggregation (NULL prevails over values).
+   *
+   * <p>Distinct from measure {@link #min} so Spark can emit SQL that does not skip nulls.
+   */
+  public static AggregationExpression viralMin(ResolvableExpression expression) {
+    Class<?> type = expression.getType();
+    if (Long.class.equals(type)) {
+      return viralMinAggregation(expression, Long.class);
+    }
+    if (Double.class.equals(type)) {
+      return viralMinAggregation(expression, Double.class);
+    }
+    if (String.class.equals(type)) {
+      return viralMinAggregation(expression, String.class);
+    }
+    if (Boolean.class.equals(type)) {
+      return viralMinAggregation(expression, Boolean.class);
+    }
+    if (Instant.class.equals(type)) {
+      return viralMinAggregation(expression, Instant.class);
+    }
+    throw new Error("unexpected type");
+  }
+
+  private static <T extends Comparable<? super T>> AggregationExpression viralMinAggregation(
+      ResolvableExpression expression, Class<T> type) {
+    Comparator<T> comparator = Comparator.nullsFirst(Comparator.naturalOrder());
+    Collector<Object, ?, T> collector =
+        Collectors.collectingAndThen(
+            Collectors.mapping(type::cast, Collectors.minBy(comparator)), opt -> opt.orElse(null));
+    return new ViralMinAggregationExpression(expression, collector, type);
+  }
+
+  public static class ViralMinAggregationExpression extends MinAggregationExpression {
+    public <T> ViralMinAggregationExpression(
+        ResolvableExpression expression, Collector<Object, ?, T> collector, Class<T> type) {
+      super(expression, collector, type);
+    }
+  }
+
+  /**
    * Returns an aggregation expression that give population standard deviation of an expression on
    * data points and returns a double number.
    *

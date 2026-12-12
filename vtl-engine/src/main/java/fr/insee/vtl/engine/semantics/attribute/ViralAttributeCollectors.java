@@ -26,7 +26,7 @@ public final class ViralAttributeCollectors {
 
   /** In-memory / {@link AggregationExpression} collector for one viral component. */
   public static AggregationExpression grouped(Structured.Component viralComponent) {
-    return AggregationExpression.min(columnExpression(viralComponent));
+    return AggregationExpression.viralMin(columnExpression(viralComponent));
   }
 
   private static ResolvableExpression columnExpression(Structured.Component component) {
