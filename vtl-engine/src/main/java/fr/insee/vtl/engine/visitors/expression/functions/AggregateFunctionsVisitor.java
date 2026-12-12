@@ -37,7 +37,7 @@ public class AggregateFunctionsVisitor extends VtlBaseVisitor<ResolvableExpressi
   }
 
   @Override
-  public ResolvableExpression visitCountAggr(VtlParser.CountAggrContext ctx) {
+  public ResolvableExpression visitCountAggrComp(VtlParser.CountAggrCompContext ctx) {
     return AggregationColumnReferences.countMeasure(fromContext(ctx));
   }
 }

@@ -9,8 +9,8 @@ import fr.insee.vtl.engine.exceptions.VtlRuntimeException;
 import fr.insee.vtl.engine.expressions.ComponentExpression;
 import fr.insee.vtl.engine.semantics.aggregation.VtlParseTrees;
 import fr.insee.vtl.engine.utils.TypeChecking;
-import fr.insee.vtl.engine.visitors.expression.ConstantVisitor;
 import fr.insee.vtl.engine.visitors.expression.ExpressionVisitor;
+import fr.insee.vtl.engine.visitors.expression.ScalarItems;
 import fr.insee.vtl.model.ConstantExpression;
 import fr.insee.vtl.model.DatasetExpression;
 import fr.insee.vtl.model.Positioned;
@@ -27,8 +27,6 @@ import java.util.stream.Collectors;
 
 /** Executes {@code [ sub identifier = value, … ]} (subspace) clauses. */
 public final class SubspaceClauseExecutor {
-
-  private static final ConstantVisitor CONSTANT_VISITOR = new ConstantVisitor();
 
   private SubspaceClauseExecutor() {}
 
@@ -67,13 +65,13 @@ public final class SubspaceClauseExecutor {
                 "sub can only fix identifier components", toPositioned(item.componentID())));
       }
 
-      ConstantExpression constant = CONSTANT_VISITOR.visitConstant(item.constant());
+      ConstantExpression constant = ScalarItems.asConstant(item.scalarItem());
       ComponentExpression componentExpression = new ComponentExpression(component, itemPosition);
 
       if (!TypeChecking.hasSameTypeOrNumberOrNull(List.of(componentExpression, constant))) {
         throw new VtlRuntimeException(
             new InvalidTypeException(
-                component.getType(), constant.getType(), fromContext(item.constant())));
+                component.getType(), constant.getType(), fromContext(item.scalarItem())));
       }
 
       predicates.add(

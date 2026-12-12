@@ -166,8 +166,8 @@ public final class AnalyticExecutor {
     if (ctx.UNBOUNDED() != null && ctx.FOLLOWING() != null) {
       return Long.MAX_VALUE;
     }
-    if (ctx.INTEGER_CONSTANT() != null) {
-      return Long.parseLong(ctx.getChild(0).getText());
+    if (ctx.signedInteger() != null) {
+      return Long.parseLong(ctx.signedInteger().getText());
     }
     throw new VtlRuntimeException(new VtlScriptException("invalid range", fromContext(ctx)));
   }

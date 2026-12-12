@@ -70,6 +70,36 @@ def rewrite_body(chunk: str) -> str:
     return out
 
 
+def merge_rank_into_an_function(an_function_chunk: str) -> str:
+    """RANK exists only on anFunctionComponent in official 2.1; keep it on anFunction after dedup."""
+    if "RANK" in an_function_chunk:
+        return an_function_chunk
+    rank_alt = (
+        "\n    | op=RANK LPAREN  OVER  LPAREN (partition=partitionByClause? orderBy=orderByClause)"
+        " RPAREN RPAREN                                                                           # rankAn"
+    )
+    # Insert before the terminating semicolon of the rule.
+    return re.sub(r"(\n;)", rank_alt + r"\1", an_function_chunk, count=1)
+
+
+def merge_aggr_operators_into_functions(functions_chunk: str) -> str:
+    """Component-level aggregates ({@code count()}, {@code sum(x)}) lived under functionsComponents.
+
+    After dropping that rule they must hang off {@code functions} so having / calc can still parse
+    {@code count()}. Keep {@code aggrOperatorsGrouping} *before* {@code aggrOperators} so bare
+    {@code avg(ds)} stays an {@code AggrDataset} (optional grouping empty), while {@code count()}
+    falls through to {@code countAggrComp}.
+    """
+    if re.search(r"\baggrOperators\b", functions_chunk):
+        return functions_chunk
+    return re.sub(
+        r"(\| aggrOperatorsGrouping\s+# aggregateFunctions)",
+        "\\1\n    | aggrOperators                     # aggregateCompFunctions",
+        functions_chunk,
+        count=1,
+    )
+
+
 def transform(official: str) -> str:
     parts: list[str] = [HEADER]
     for name, chunk in split_rules(official):
@@ -79,7 +109,12 @@ def transform(official: str) -> str:
             continue
         if name in DROP_RULES:
             continue
-        parts.append(rewrite_body(chunk))
+        body = rewrite_body(chunk)
+        if name == "anFunction":
+            body = merge_rank_into_an_function(body)
+        if name == "functions":
+            body = merge_aggr_operators_into_functions(body)
+        parts.append(body)
     text = "".join(parts)
     # Collapse excessive blank lines left by removals.
     text = re.sub(r"\n{3,}", "\n\n", text)

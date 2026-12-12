@@ -168,7 +168,11 @@ class SupportCheckVisitor extends VtlBaseVisitor<Void> {
 
   @Override
   public Void visitUnaryExpr(VtlParser.UnaryExprContext ctx) {
-    // Dataset-level +/−/not: operand may itself be a nested producer.
+    // {@code -1} / {@code not true}: unary over a scalar literal tree (not ConstantExpr after
+    // ANTLR prefers unaryExpr over signed constant). Dataset-level +/−/not still allowed.
+    if (isScalarLiteralTree(ctx.right)) {
+      return null;
+    }
     requireDatasetOperand(ctx.right, "arithmetic");
     return null;
   }
@@ -201,9 +205,6 @@ class SupportCheckVisitor extends VtlBaseVisitor<Void> {
       }
       return null;
     }
-    if (clause.customPivotClause() != null) {
-      return null;
-    }
     if (clause.subspaceClause() != null
         || clause.keepOrDropClause() != null
         || clause.renameClause() != null) {
@@ -234,9 +235,6 @@ class SupportCheckVisitor extends VtlBaseVisitor<Void> {
     }
     if (ctx.functions() instanceof VtlParser.ConditionalFunctionsContext conditional) {
       return visit(conditional);
-    }
-    if (ctx.functions() instanceof VtlParser.DistanceFunctionsContext distance) {
-      return visit(distance);
     }
     if (ctx.functions() instanceof VtlParser.HierarchyFunctionsContext hierarchy) {
       return visit(hierarchy);
@@ -324,7 +322,7 @@ class SupportCheckVisitor extends VtlBaseVisitor<Void> {
   }
 
   @Override
-  public Void visitCountAggr(VtlParser.CountAggrContext ctx) {
+  public Void visitCountAggrComp(VtlParser.CountAggrCompContext ctx) {
     // Wave G PR-53: bare count() is only valid inside an aggr clause / analytic window with a
     // dataset operand — never a stand-alone dataset producer. Keep fail-loud.
     throw unsupported("functions");
@@ -509,11 +507,6 @@ class SupportCheckVisitor extends VtlBaseVisitor<Void> {
   }
 
   @Override
-  public Void visitDistanceFunctions(VtlParser.DistanceFunctionsContext ctx) {
-    return visit(ctx.distanceOperators());
-  }
-
-  @Override
   public Void visitComparisonFunctions(VtlParser.ComparisonFunctionsContext ctx) {
     return visit(ctx.comparisonOperators());
   }
@@ -606,13 +599,6 @@ class SupportCheckVisitor extends VtlBaseVisitor<Void> {
   @Override
   public Void visitIsNullAtom(VtlParser.IsNullAtomContext ctx) {
     leafOperand(ctx.expr());
-    return null;
-  }
-
-  @Override
-  public Void visitLevenshteinAtom(VtlParser.LevenshteinAtomContext ctx) {
-    leafOperand(ctx.left);
-    leafOperand(ctx.right);
     return null;
   }
 
@@ -755,10 +741,26 @@ class SupportCheckVisitor extends VtlBaseVisitor<Void> {
 
   /** Arithmetic leaf: scalar literal OK, otherwise a dataset producer. */
   private void leafOperand(VtlParser.ExprContext expr) {
-    if (unwrap(expr) instanceof VtlParser.ConstantExprContext) {
+    if (isScalarLiteralTree(expr)) {
       return;
     }
     requireDatasetOperand(expr, "arithmetic");
+  }
+
+  /**
+   * True for {@code 1}, {@code -1}, {@code --1}, etc. Official grammar ranks {@code unaryExpr}
+   * above {@code constantExpr}, so a leading sign is rarely a {@link
+   * VtlParser.ConstantExprContext}.
+   */
+  private static boolean isScalarLiteralTree(VtlParser.ExprContext expr) {
+    VtlParser.ExprContext current = unwrap(expr);
+    if (current instanceof VtlParser.ConstantExprContext) {
+      return true;
+    }
+    if (current instanceof VtlParser.UnaryExprContext unary) {
+      return isScalarLiteralTree(unary.right);
+    }
+    return false;
   }
 
   /**
@@ -799,8 +801,7 @@ class SupportCheckVisitor extends VtlBaseVisitor<Void> {
         if (functions instanceof VtlParser.JoinFunctionsContext
             || functions instanceof VtlParser.SetFunctionsContext
             || functions instanceof VtlParser.ValidationFunctionsContext
-            || functions instanceof VtlParser.HierarchyFunctionsContext
-            || functions instanceof VtlParser.DistanceFunctionsContext) {
+            || functions instanceof VtlParser.HierarchyFunctionsContext) {
           throw unsupported("calc");
         }
         // AggregateFunctions allowed in having / scalar contexts (e.g. sum(m1) > 0).
@@ -871,10 +872,10 @@ class SupportCheckVisitor extends VtlBaseVisitor<Void> {
       }
       String formal = udo.params().get(i);
       if (udo.datasetParams().contains(formal)) {
-        if (arg.varID() == null) {
+        if (ParameterExprs.asVarId(arg) == null) {
           throw unsupported("functions");
         }
-      } else if (arg.varID() == null && arg.constant() == null) {
+      } else if (ParameterExprs.asVarId(arg) == null && !ParameterExprs.isConstant(arg)) {
         throw unsupported("functions");
       }
     }
@@ -889,7 +890,7 @@ class SupportCheckVisitor extends VtlBaseVisitor<Void> {
       if (parameter.OPTIONAL() != null) {
         throw unsupported("functions");
       }
-      if (parameter.varID() == null && parameter.constant() == null) {
+      if (ParameterExprs.asVarId(parameter) == null && !ParameterExprs.isConstant(parameter)) {
         throw unsupported("functions");
       }
     }

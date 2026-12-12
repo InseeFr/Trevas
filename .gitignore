@@ -3,6 +3,7 @@ target/
 .cursor/
 # Manual / IDE ANTLR output (Maven writes to target/generated-sources/antlr4)
 vtl-parser/gen/
+vtl-parser/src/main/antlr4/fr/insee/vtl/parser/gen/
 **/.DS_Store
 **/*.iml
 **/.idea

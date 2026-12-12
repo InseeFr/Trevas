@@ -114,7 +114,7 @@ public class ComparisonVisitor extends VtlBaseVisitor<ResolvableExpression> {
   public ResolvableExpression visitLists(VtlParser.ListsContext ctx) {
 
     List<ResolvableExpression> listExpressions =
-        ctx.constant().stream().map(exprVisitor::visitConstant).collect(Collectors.toList());
+        ctx.scalarItem().stream().map(ScalarItems::asExpression).collect(Collectors.toList());
 
     Set<Class<?>> types =
         listExpressions.stream().map(TypedExpression::getType).collect(Collectors.toSet());

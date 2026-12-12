@@ -1,5 +1,5 @@
---- Vtl.g4	2026-12-12 20:39:52
-+++ Vtl.g4	2026-12-12 20:39:52
+--- Vtl.g4	2026-12-12 20:57:28
++++ Vtl.g4	2026-12-12 20:57:28
 @@ -1,3 +1,7 @@
 +// SDMX-VTL 2.1 (official) + Trevas patch: dedup expr / exprComponent.
 +// Source of truth: vtl-parser/upstream/sdmx-vtl-2.1/ + patches/0001-dedup-expr-component.patch
@@ -48,7 +48,11 @@
  functions:
      joinOperators                       # joinFunctions
      | genericOperators                  # genericFunctions
-@@ -78,7 +51,6 @@
+@@ -75,10 +48,10 @@
+     | validationOperators               # validationFunctions
+     | conditionalOperators              # conditionalFunctions
+     | aggrOperatorsGrouping             # aggregateFunctions
++    | aggrOperators                     # aggregateCompFunctions
      | anFunction                        # analyticFunctions
  ;
  
@@ -56,7 +60,7 @@
  /*------------------------------------------------------ Clauses----------------------------------------------- */
  datasetClause:
      renameClause
-@@ -100,7 +72,7 @@
+@@ -100,7 +73,7 @@
  ;
  
  filterClause:
@@ -65,7 +69,7 @@
  ;
  
  calcClause:
-@@ -111,7 +83,6 @@
+@@ -111,7 +84,6 @@
      op = (KEEP | DROP) componentID (COMMA componentID)*
  ;
  
@@ -73,7 +77,7 @@
  pivotOrUnpivotClause:
      op=(PIVOT|UNPIVOT) id_=componentID COMMA mea=componentID
  ;
-@@ -150,19 +121,6 @@
+@@ -150,19 +122,6 @@
      | CAST LPAREN expr COMMA (basicScalarType|valueDomainName) (COMMA STRING_CONSTANT)? RPAREN                                                                                  # castExprDataset
  ;
  
@@ -93,7 +97,7 @@
  parameter:
      expr
      | OPTIONAL
-@@ -175,25 +133,12 @@
+@@ -175,25 +134,12 @@
      | INSTR LPAREN expr COMMA pattern=expr ( COMMA startParameter=optionalExpr)? (COMMA occurrenceParameter=optionalExpr)? RPAREN	            # instrAtom
  ;
  
@@ -119,7 +123,7 @@
  comparisonOperators:
       BETWEEN LPAREN op=expr COMMA from_=expr COMMA to_=expr RPAREN	                    # betweenAtom
      | CHARSET_MATCH LPAREN op=expr COMMA  pattern=expr RPAREN							    # charsetMatchAtom
-@@ -201,12 +146,6 @@
+@@ -201,12 +147,6 @@
      | EXISTS_IN LPAREN left=expr COMMA right=expr (COMMA retainType)? RPAREN                # existInAtom
  ;
  
@@ -132,7 +136,7 @@
  timeOperators:
      PERIOD_INDICATOR LPAREN expr? RPAREN                                                                                                # periodAtom
      | FILL_TIME_SERIES LPAREN expr (COMMA op=(SINGLE|ALL))? RPAREN                                                                         # fillTimeAtom
-@@ -226,25 +165,6 @@
+@@ -226,25 +166,6 @@
      | MONTHTODAY LPAREN expr RPAREN                                             # monthTodayAtom
  ;
  
@@ -158,7 +162,7 @@
  setOperators:
      UNION LPAREN left=expr (COMMA expr)+ RPAREN                             # unionAtom
      | INTERSECT LPAREN left=expr (COMMA expr)+ RPAREN                       # intersectAtom
-@@ -265,10 +185,6 @@
+@@ -265,10 +186,6 @@
      NVL LPAREN left=expr COMMA right = expr RPAREN							# nvlAtom
  ;
  
@@ -169,7 +173,7 @@
  aggrOperators:
      op =(SUM
      | AVG
-@@ -279,12 +195,11 @@
+@@ -279,12 +196,11 @@
      | STDDEV_POP
      | STDDEV_SAMP
      | VAR_POP
@@ -183,10 +187,12 @@
  aggrOperatorsGrouping:
      op =(SUM
          | AVG
-@@ -317,28 +232,6 @@
+@@ -315,30 +231,9 @@
+         LPAREN expr OVER LPAREN (partition=partitionByClause? orderBy=orderByClause? windowing=windowingClause?)RPAREN RPAREN       #anSimpleFunction
+     | op=(LAG |LEAD)  LPAREN expr (COMMA offset=signedInteger(COMMA defaultValue=scalarItem)?)?  OVER  LPAREN (partition=partitionByClause? orderBy=orderByClause)   RPAREN RPAREN    # lagOrLeadAn
      | op=RATIO_TO_REPORT LPAREN expr OVER  LPAREN (partition=partitionByClause) RPAREN RPAREN                                                                           # ratioToReportAn
- ;
- 
+-;
+-
 - anFunctionComponent:
 -   op = ( SUM
 -         | AVG
@@ -204,15 +210,16 @@
 -    | op=(LAG |LEAD)  LPAREN exprComponent (COMMA offset=signedInteger(defaultValue=scalarItem)?)?  OVER  LPAREN (partition=partitionByClause? orderBy=orderByClause)   RPAREN RPAREN   # lagOrLeadAnComponent
 -    | op=RANK LPAREN  OVER  LPAREN (partition=partitionByClause? orderBy=orderByClause) RPAREN RPAREN                                                                           # rankAnComponent
 -    | op=RATIO_TO_REPORT LPAREN exprComponent OVER  LPAREN (partition=partitionByClause) RPAREN RPAREN                                                                          # ratioToReportAnComponent
--;
++    | op=RANK LPAREN  OVER  LPAREN (partition=partitionByClause? orderBy=orderByClause) RPAREN RPAREN                                                                           # rankAn
+ ;
 -/*---------------------------------------------------END FUNCTIONS-------------------------------------------------*/
--
+ 
 -/*-------------------------------------------------CLAUSE EXPRESSION------------------------------------------------*/
 -/*RENAME CLAUSE */
  renameClauseItem:
      fromName=componentID TO toName=componentID
  ;
-@@ -357,7 +250,7 @@
+@@ -357,7 +252,7 @@
  
  /*CALC CLAUSE*/
  calcClauseItem:
@@ -221,7 +228,7 @@
  ;
  /*END CALC CLAUSE*/
  
-@@ -441,7 +334,7 @@
+@@ -441,7 +336,7 @@
    ;
  
  havingClause:
@@ -230,7 +237,7 @@
    ;
  /*-------------------------------------------END GROUPING CLAUSE-----------------------------------------------------*/
  
-@@ -457,11 +350,6 @@
+@@ -457,11 +352,6 @@
      | componentType
  ;
  
@@ -242,7 +249,7 @@
  inputParameterType:
      scalarType
      | datasetType
-@@ -531,7 +419,7 @@
+@@ -531,7 +421,7 @@
  ;
  
  ruleItemDatapoint:
@@ -251,7 +258,7 @@
  ;
  
  ruleClauseHierarchical:
-@@ -551,11 +439,11 @@
+@@ -551,11 +441,11 @@
   ;
  
  codeItemRelation:
@@ -265,7 +272,7 @@
  ;
  
  valueDomainValue:
-@@ -565,11 +453,10 @@
+@@ -565,11 +455,10 @@
  ;
  
  scalarTypeConstraint:
@@ -278,7 +285,7 @@
  compConstraint:
      componentType (componentID|multModifier)
  ;
-@@ -580,7 +467,6 @@
+@@ -580,7 +469,6 @@
  
  /*--------------------------------------------END DEFINE OPERATOR ---------------------------------------------------*/
  
@@ -286,7 +293,7 @@
  /*------------------------------------------VALIDATION OPERATOR ---------------------------------------------------*/
  validationOutput:
      INVALID|ALL_MEASURES|ALL
-@@ -653,11 +539,6 @@
+@@ -653,11 +541,6 @@
      | OPTIONAL
  ;
  

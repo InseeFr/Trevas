@@ -3,7 +3,7 @@
 ## Approach
 
 1. **Immutable upstream**: `upstream/sdmx-vtl-2.1/{Vtl,VtlTokens}.g4` (copy of `sdmx-twg/vtl` `v2.1/...`).
-2. **Trevas patch**: `patches/0001-dedup-expr-component.patch` - only the `expr` / `exprComponent` deduplication (drop the parallel `*Component` cascade and rewire call sites to `expr`).
+2. **Trevas patch**: `patches/0001-dedup-expr-component.patch` - only the `expr` / `exprComponent` deduplication (drop the parallel `*Component` cascade, rewire call sites to `expr`, fold Component-only alternatives such as `RANK` into `anFunction`, and hang `aggrOperators` off `functions` after `aggrOperatorsGrouping` so `count()` remains parseable in having while `avg(ds)` stays a dataset aggregate).
 3. **Output**: `src/main/antlr4/fr/insee/vtl/parser/` (what `antlr4-maven-plugin` reads).
 
 No other grammar forks (dedicated levenshtein, `TIME_UNIT`, `GROUP ALL expr`, enabled `customPivot`, `GETYEAR` rename, etc.): stay aligned with official 2.1.

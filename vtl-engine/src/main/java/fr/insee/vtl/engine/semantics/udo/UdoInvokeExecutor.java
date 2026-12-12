@@ -54,12 +54,8 @@ public final class UdoInvokeExecutor {
                 position);
           }
           resolved.add(new ConstantExpression(formal.getDefaultValue(), position));
-        } else if (actual.varID() != null) {
-          ResolvableExpression expr = exprVisitor.visit(actual.varID());
-          checkArgType(formal, expr, position);
-          resolved.add(expr);
-        } else if (actual.constant() != null) {
-          ResolvableExpression expr = exprVisitor.visit(actual.constant());
+        } else if (actual.expr() != null) {
+          ResolvableExpression expr = exprVisitor.visit(actual.expr());
           checkArgType(formal, expr, position);
           resolved.add(expr);
         } else {

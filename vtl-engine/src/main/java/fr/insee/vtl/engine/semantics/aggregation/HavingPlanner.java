@@ -80,7 +80,7 @@ public final class HavingPlanner {
     }
 
     @Override
-    public ResolvableExpression visitCountAggr(VtlParser.CountAggrContext ctx) {
+    public ResolvableExpression visitCountAggrComp(VtlParser.CountAggrCompContext ctx) {
       String countName = AggregationNames.COUNT_MEASURE;
       if (existingCollectors.containsKey(countName) || extras.containsKey(countName)) {
         return AggregationColumnReferences.countMeasure(fromContext(ctx));
@@ -88,6 +88,17 @@ public final class HavingPlanner {
       String temp = nextTempName();
       extras.put(temp, AggregationExpression.count());
       return AggregationColumnReferences.columnReference(fromContext(ctx), temp, Long.class);
+    }
+
+    @Override
+    public ResolvableExpression visitAggrComp(VtlParser.AggrCompContext ctx) {
+      String measureName = ctx.expr().getText();
+      ResolvableExpression measureExpr = measureReference(ctx.expr());
+      AggregationExpression agg = AggregationExpressionFactory.fromAggrComp(ctx, measureExpr);
+      String temp = nextTempName(measureName);
+      extras.put(temp, agg);
+      return AggregationColumnReferences.columnReference(
+          fromContext(ctx), temp, (Class<?>) agg.getType());
     }
 
     @Override

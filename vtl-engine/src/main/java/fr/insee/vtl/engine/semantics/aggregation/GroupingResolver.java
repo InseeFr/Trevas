@@ -37,23 +37,26 @@ public final class GroupingResolver {
     List<String> groupBy = new ArrayList<>();
 
     if (groupingClause != null) {
-      ResolvableExpression groupAll = new GroupAllVisitor(expressionVisitor).visit(groupingClause);
-      if (groupAll != null) {
-        if (!(groupingClause instanceof VtlParser.GroupAllContext groupAllCtx)) {
-          throw new IllegalStateException("group all expression without GroupAllContext");
+      if (groupingClause instanceof VtlParser.GroupAllContext groupAllCtx) {
+        ResolvableExpression groupAll = new GroupAllVisitor(expressionVisitor).visit(groupAllCtx);
+        if (groupAll != null) {
+          String targetId =
+              GroupAllTarget.resolve(plan.getDataset().getDataStructure(), groupAllCtx);
+          ResolvableExpression conversion =
+              bindGroupAllConversion(groupAll, groupAllCtx, targetId, plan);
+          DatasetExpression converted =
+              processingEngine.executeCalc(
+                  plan.getDataset(),
+                  Map.of(targetId, conversion),
+                  Map.of(targetId, Dataset.Role.IDENTIFIER),
+                  Map.of());
+          plan.withDataset(converted);
+          // VTL: convert one identifier in place and keep all identifiers for grouping.
+          groupBy.addAll(converted.getIdentifierNames());
+        } else {
+          // Bare GROUP ALL: group by every identifier.
+          groupBy.addAll(plan.getDataset().getIdentifierNames());
         }
-        String targetId = GroupAllTarget.resolve(plan.getDataset().getDataStructure(), groupAllCtx);
-        ResolvableExpression conversion =
-            bindGroupAllConversion(groupAll, groupAllCtx, targetId, plan);
-        DatasetExpression converted =
-            processingEngine.executeCalc(
-                plan.getDataset(),
-                Map.of(targetId, conversion),
-                Map.of(targetId, Dataset.Role.IDENTIFIER),
-                Map.of());
-        plan.withDataset(converted);
-        // VTL: convert one identifier in place and keep all identifiers for grouping.
-        groupBy.addAll(converted.getIdentifierNames());
       } else {
         groupBy.addAll(
             new GroupByVisitor(plan.getDataset().getDataStructure()).visit(groupingClause));
@@ -76,11 +79,6 @@ public final class GroupingResolver {
     String periodTo = null;
     if (groupAll instanceof TimeAggExpression timeAgg) {
       periodTo = timeAgg.periodIndTo();
-    } else {
-      VtlParser.TimeAggAtomContext timeAggCtx = TimeExecutor.findTimeAggAtom(groupAllCtx.expr());
-      if (timeAggCtx != null) {
-        periodTo = TimeExecutor.timeAggPeriodTo(timeAggCtx);
-      }
     }
     if (periodTo != null) {
       return TimeExecutor.timeAggForComponent(

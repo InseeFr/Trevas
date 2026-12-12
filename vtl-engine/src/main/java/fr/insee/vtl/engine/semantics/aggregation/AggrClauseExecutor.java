@@ -23,7 +23,7 @@ public final class AggrClauseExecutor {
 
     var aggregationsWithExpressions =
         ctx.aggregateClause().aggrFunctionClause().stream()
-            .filter(agg -> agg.aggrOperatorsGrouping() instanceof VtlParser.AggrDatasetContext)
+            .filter(agg -> agg.aggrOperators() instanceof VtlParser.AggrCompContext)
             .toList();
 
     Map<String, ResolvableExpression> expressions =
@@ -33,7 +33,7 @@ public final class AggrClauseExecutor {
                     agg -> VtlParseTrees.componentName(agg.componentID()),
                     agg ->
                         componentExpressionVisitor.visit(
-                            ((VtlParser.AggrDatasetContext) agg.aggrOperatorsGrouping()).expr()),
+                            ((VtlParser.AggrCompContext) agg.aggrOperators()).expr()),
                     (a, b) -> b,
                     LinkedHashMap::new));
 
@@ -54,7 +54,7 @@ public final class AggrClauseExecutor {
             .collect(
                 Collectors.toMap(
                     agg -> VtlParseTrees.componentName(agg.componentID()),
-                    agg -> VtlParseTrees.sourceText(agg.aggrOperatorsGrouping()),
+                    agg -> VtlParseTrees.sourceText(agg.aggrOperators()),
                     (a, b) -> b,
                     LinkedHashMap::new));
 

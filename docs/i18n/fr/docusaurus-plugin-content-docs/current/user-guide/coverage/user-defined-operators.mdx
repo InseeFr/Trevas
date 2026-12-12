@@ -96,8 +96,8 @@ Les paramètres scalaires sont visibles dans les clauses (`filter`, `calc`, …)
 
 ## Conventions d'appel
 
-À l'appel, chaque argument doit être un **identifiant de variable**, une **constante**, ou `_`.
-Les expressions arbitraires en argument (par exemple `add(1 + 2, x * 3)`) ne sont pas supportées par la grammaire Trevas.
+À l'appel, chaque argument est une **expression** ou `_` (placeholder optionnel), conformément au VTL 2.1 officiel
+`parameter: expr | OPTIONAL`.
 
 Un nom d'opérateur ne doit pas entrer en collision avec une liaison existante ni avec une fonction native enregistrée sur le moteur.
 
