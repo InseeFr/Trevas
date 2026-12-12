@@ -38,7 +38,7 @@ public final class GroupingResolver {
 
     if (groupingClause != null) {
       if (groupingClause instanceof VtlParser.GroupAllContext groupAllCtx) {
-        ResolvableExpression groupAll = new GroupAllVisitor(expressionVisitor).visit(groupAllCtx);
+        ResolvableExpression groupAll = new GroupAllVisitor().visit(groupAllCtx);
         if (groupAll != null) {
           String targetId =
               GroupAllTarget.resolve(plan.getDataset().getDataStructure(), groupAllCtx);

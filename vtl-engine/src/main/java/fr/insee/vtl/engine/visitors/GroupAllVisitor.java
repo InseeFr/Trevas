@@ -3,7 +3,6 @@ package fr.insee.vtl.engine.visitors;
 import static fr.insee.vtl.engine.VtlScriptEngine.fromContext;
 
 import fr.insee.vtl.engine.semantics.time.TimeAggExpression;
-import fr.insee.vtl.engine.visitors.expression.ExpressionVisitor;
 import fr.insee.vtl.model.ResolvableExpression;
 import fr.insee.vtl.parser.VtlBaseVisitor;
 import fr.insee.vtl.parser.VtlParser;
@@ -15,10 +14,6 @@ import fr.insee.vtl.parser.VtlParser;
  * time_agg}, returns an unbound {@link TimeAggExpression}.
  */
 public class GroupAllVisitor extends VtlBaseVisitor<ResolvableExpression> {
-
-  public GroupAllVisitor(ExpressionVisitor expressionVisitor) {
-    // expressionVisitor retained for API stability with GroupingResolver call sites.
-  }
 
   @Override
   public ResolvableExpression visitGroupAll(VtlParser.GroupAllContext ctx) {
