@@ -4,6 +4,7 @@ import static fr.insee.vtl.model.Structured.Component;
 import static fr.insee.vtl.model.Structured.DataStructure;
 import static java.util.stream.Collectors.toList;
 
+import fr.insee.vtl.engine.processors.analytic.InMemoryAnalyticEngine;
 import fr.insee.vtl.engine.semantics.join.InMemoryJoinExecutor;
 import fr.insee.vtl.engine.utils.KeyExtractor;
 import fr.insee.vtl.engine.utils.MapCollector;
@@ -388,7 +389,26 @@ public class InMemoryProcessingEngine implements ProcessingEngine {
       List<String> partitionBy,
       Map<String, Analytics.Order> orderBy,
       Analytics.WindowSpec window) {
-    throw new UnsupportedOperationException();
+    Class<?> targetType = analyticResultType(function, dataset, columnName);
+    DataStructure structure = analyticStructure(dataset, targetColumnName, targetType);
+    return new DatasetExpression(dataset) {
+      @Override
+      public Dataset resolve(Map<String, Object> context) {
+        return InMemoryAnalyticEngine.simple(
+            dataset.resolve(context),
+            targetColumnName,
+            function,
+            columnName,
+            partitionBy,
+            orderBy,
+            window);
+      }
+
+      @Override
+      public DataStructure getDataStructure() {
+        return structure;
+      }
+    };
   }
 
   @Override
@@ -400,7 +420,26 @@ public class InMemoryProcessingEngine implements ProcessingEngine {
       int offset,
       List<String> partitionBy,
       Map<String, Analytics.Order> orderBy) {
-    throw new UnsupportedOperationException();
+    Class<?> targetType = dataset.getDataStructure().get(columnName).getType();
+    DataStructure structure = analyticStructure(dataset, targetColumnName, targetType);
+    return new DatasetExpression(dataset) {
+      @Override
+      public Dataset resolve(Map<String, Object> context) {
+        return InMemoryAnalyticEngine.leadOrLag(
+            dataset.resolve(context),
+            targetColumnName,
+            function,
+            columnName,
+            offset,
+            partitionBy,
+            orderBy);
+      }
+
+      @Override
+      public DataStructure getDataStructure() {
+        return structure;
+      }
+    };
   }
 
   @Override
@@ -410,7 +449,22 @@ public class InMemoryProcessingEngine implements ProcessingEngine {
       Analytics.Function function,
       String columnName,
       List<String> partitionBy) {
-    throw new UnsupportedOperationException();
+    if (function != Analytics.Function.RATIO_TO_REPORT) {
+      throw new UnsupportedOperationException("unsupported analytic function " + function);
+    }
+    DataStructure structure = analyticStructure(dataset, targetColumnName, Double.class);
+    return new DatasetExpression(dataset) {
+      @Override
+      public Dataset resolve(Map<String, Object> context) {
+        return InMemoryAnalyticEngine.ratioToReport(
+            dataset.resolve(context), targetColumnName, columnName, partitionBy);
+      }
+
+      @Override
+      public DataStructure getDataStructure() {
+        return structure;
+      }
+    };
   }
 
   @Override
@@ -420,7 +474,44 @@ public class InMemoryProcessingEngine implements ProcessingEngine {
       Analytics.Function function,
       List<String> partitionBy,
       Map<String, Analytics.Order> orderBy) {
-    throw new UnsupportedOperationException();
+    if (function != Analytics.Function.RANK) {
+      throw new UnsupportedOperationException("unsupported analytic function " + function);
+    }
+    DataStructure structure = analyticStructure(dataset, targetColumnName, Long.class);
+    return new DatasetExpression(dataset) {
+      @Override
+      public Dataset resolve(Map<String, Object> context) {
+        return InMemoryAnalyticEngine.rank(
+            dataset.resolve(context), targetColumnName, partitionBy, orderBy);
+      }
+
+      @Override
+      public DataStructure getDataStructure() {
+        return structure;
+      }
+    };
+  }
+
+  private static Class<?> analyticResultType(
+      Analytics.Function function, DatasetExpression dataset, String columnName) {
+    Class<?> sourceType = dataset.getDataStructure().get(columnName).getType();
+    return switch (function) {
+      case COUNT, RANK -> Long.class;
+      case AVG, MEDIAN, STDDEV_POP, STDDEV_SAMP, VAR_POP, VAR_SAMP, RATIO_TO_REPORT -> Double.class;
+      case SUM ->
+          sourceType == Long.class || sourceType == Integer.class ? Long.class : Double.class;
+      default -> sourceType;
+    };
+  }
+
+  private static DataStructure analyticStructure(
+      DatasetExpression dataset, String targetColumnName, Class<?> targetType) {
+    var structure = new DataStructure(dataset.getDataStructure());
+    structure.put(
+        targetColumnName,
+        new Dataset.Component(targetColumnName, targetType, Dataset.Role.MEASURE, true));
+    structure.reindexKeys();
+    return structure;
   }
 
   @Override
