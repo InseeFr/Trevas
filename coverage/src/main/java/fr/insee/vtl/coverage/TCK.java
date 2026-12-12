@@ -3,6 +3,7 @@ package fr.insee.vtl.coverage;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.insee.vtl.coverage.model.Folder;
 import fr.insee.vtl.coverage.model.Test;
+import fr.insee.vtl.coverage.tck.TckFixtureRepair;
 import fr.insee.vtl.coverage.tck.TckInputValidator;
 import fr.insee.vtl.coverage.utils.JSONStructureLoader;
 import java.io.File;
@@ -92,6 +93,8 @@ public class TCK {
         Folder folder = new Folder();
         folder.setName(path.getName());
         Test test = new Test();
+        // Patch known-bad SDMX zip fixtures before structure/CSV load.
+        TckFixtureRepair.repair(path);
 
         for (File file : files) {
           switch (file.getName()) {

@@ -6,14 +6,15 @@
 #
 #   ./coverage/scripts/refresh_tck_zip.sh
 #
-# Override the VTL git branch (default: fix/doc-examples):
+# Override the VTL git branch (default: master, same as CI tck-vtl-tf-spark*.yml).
+# Local known-bad fixtures are also patched at load time by TckFixtureRepair.
 #
-#   VTL_TCK_BRANCH=fix/doc-examples ./coverage/scripts/refresh_tck_zip.sh
+#   VTL_TCK_BRANCH=fix/tck-2.1 ./coverage/scripts/refresh_tck_zip.sh
 
 set -euo pipefail
 
 TREVAS_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-VTL_TCK_BRANCH="${VTL_TCK_BRANCH:-fix/doc-examples}"
+VTL_TCK_BRANCH="${VTL_TCK_BRANCH:-master}"
 DOC_VERSION="${DOC_VERSION:-v2.1}"
 WORK_DIR="${TREVAS_ROOT}/.cache/vtl-tck"
 RESOURCES_DIR="${TREVAS_ROOT}/coverage/src/main/resources"
