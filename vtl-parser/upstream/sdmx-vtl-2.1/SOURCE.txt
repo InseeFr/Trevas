@@ -1,0 +1,5 @@
+Pristine SDMX-VTL 2.1 ANTLR grammars.
+
+Source: sdmx-twg/vtl tree v2.1/src/main/antlr4/org/sdmx/vtl/
+Copied from local clone for reproducible patching.
+Do not edit these files; change patches/ instead.

@@ -1,0 +1,300 @@
+--- Vtl.g4	2026-12-12 20:39:52
++++ Vtl.g4	2026-12-12 20:39:52
+@@ -1,3 +1,7 @@
++// SDMX-VTL 2.1 (official) + Trevas patch: dedup expr / exprComponent.
++// Source of truth: vtl-parser/upstream/sdmx-vtl-2.1/ + patches/0001-dedup-expr-component.patch
++// Do not hand-edit for non-dedup changes; update upstream or the patch instead.
++
+ grammar Vtl;
+ import VtlTokens;
+ 
+@@ -30,39 +34,8 @@
+     | constant														        # constantExpr
+     | varID															        # varIdExpr
+ 
+-
+ ;
+ 
+-
+-exprComponent:
+-    LPAREN exprComponent RPAREN                                                                             # parenthesisExprComp
+-    | functionsComponents                                                                                   # functionsExpressionComp
+-    | op=(PLUS|MINUS|NOT) right=exprComponent                                                               # unaryExprComp
+-    | left=exprComponent op=(MUL|DIV) right=exprComponent                                                   # arithmeticExprComp
+-    | left=exprComponent op=(PLUS|MINUS|CONCAT) right=exprComponent                                         # arithmeticExprOrConcatComp
+-    | left=exprComponent comparisonOperand right=exprComponent                                              # comparisonExprComp
+-    | left=exprComponent op=(IN|NOT_IN)(lists|valueDomainID)                                                # inNotInExprComp
+-    | left=exprComponent op=AND right=exprComponent                                                         # booleanExprComp
+-    | left=exprComponent op=(OR|XOR) right=exprComponent                                                    # booleanExprComp
+-    | IF  conditionalExpr=exprComponent  THEN thenExpr=exprComponent ELSE elseExpr=exprComponent            # ifExprComp
+-    | CASE (WHEN condExpr+=exprComponent THEN thenExpr+=exprComponent)+ ELSE elseExpr=exprComponent         # caseExprComp
+-    | constant                                                                                              # constantExprComp
+-    | componentID                                                                                           # compId
+-;
+-
+-functionsComponents:
+-    genericOperatorsComponent           # genericFunctionsComponents
+-   | stringOperatorsComponent           # stringFunctionsComponents
+-   | numericOperatorsComponent          # numericFunctionsComponents
+-   | comparisonOperatorsComponent       # comparisonFunctionsComponents
+-   | timeOperatorsComponent             # timeFunctionsComponents
+-   | conditionalOperatorsComponent      # conditionalFunctionsComponents
+-   | aggrOperators                      # aggregateFunctionsComponents
+-   | anFunctionComponent                # analyticFunctionsComponents
+-
+-;
+-
+-/* functions */
+ functions:
+     joinOperators                       # joinFunctions
+     | genericOperators                  # genericFunctions
+@@ -78,7 +51,6 @@
+     | anFunction                        # analyticFunctions
+ ;
+ 
+-
+ /*------------------------------------------------------ Clauses----------------------------------------------- */
+ datasetClause:
+     renameClause
+@@ -100,7 +72,7 @@
+ ;
+ 
+ filterClause:
+-    FILTER exprComponent
++    FILTER expr
+ ;
+ 
+ calcClause:
+@@ -111,7 +83,6 @@
+     op = (KEEP | DROP) componentID (COMMA componentID)*
+ ;
+ 
+-
+ pivotOrUnpivotClause:
+     op=(PIVOT|UNPIVOT) id_=componentID COMMA mea=componentID
+ ;
+@@ -150,19 +121,6 @@
+     | CAST LPAREN expr COMMA (basicScalarType|valueDomainName) (COMMA STRING_CONSTANT)? RPAREN                                                                                  # castExprDataset
+ ;
+ 
+-genericOperatorsComponent:
+-    operatorID LPAREN (parameterComponent (COMMA parameterComponent)*)? RPAREN                                  # callComponent
+-    | CAST LPAREN exprComponent COMMA (basicScalarType|valueDomainName) (COMMA STRING_CONSTANT)? RPAREN         # castExprComponent
+-    | EVAL LPAREN routineName LPAREN (componentID|scalarItem)? (COMMA (componentID|scalarItem))* RPAREN (LANGUAGE STRING_CONSTANT)? (RETURNS outputParameterTypeComponent)? RPAREN      # evalAtomComponent
+-
+-;
+-
+-
+-parameterComponent:
+-    exprComponent
+-    | OPTIONAL
+-;
+-
+ parameter:
+     expr
+     | OPTIONAL
+@@ -175,25 +133,12 @@
+     | INSTR LPAREN expr COMMA pattern=expr ( COMMA startParameter=optionalExpr)? (COMMA occurrenceParameter=optionalExpr)? RPAREN	            # instrAtom
+ ;
+ 
+-stringOperatorsComponent:
+-    op=(TRIM | LTRIM | RTRIM | UCASE | LCASE | LEN) LPAREN exprComponent RPAREN	                                                    # unaryStringFunctionComponent
+-    | SUBSTR LPAREN exprComponent (((COMMA startParameter=optionalExprComponent) (COMMA endParameter=optionalExprComponent))? | COMMA startParameter=optionalExprComponent )  RPAREN  # substrAtomComponent
+-    | REPLACE LPAREN exprComponent COMMA param=exprComponent ( COMMA optionalExprComponent)? RPAREN                                 # replaceAtomComponent
+-    | INSTR LPAREN exprComponent COMMA pattern=exprComponent ( COMMA startParameter=optionalExprComponent)? (COMMA occurrenceParameter=optionalExprComponent)? RPAREN    # instrAtomComponent
+-;
+-
+ numericOperators:
+     op=(CEIL | FLOOR | ABS | EXP | LN | SQRT) LPAREN expr RPAREN						        # unaryNumeric
+     | op=(ROUND | TRUNC) LPAREN expr (COMMA optionalExpr)? RPAREN							    # unaryWithOptionalNumeric
+     | op=(MOD | POWER | LOG | RANDOM) LPAREN left=expr COMMA right=expr RPAREN					# binaryNumeric
+ ;
+ 
+-numericOperatorsComponent:
+-    op=(CEIL | FLOOR | ABS | EXP | LN | SQRT) LPAREN exprComponent RPAREN						    # unaryNumericComponent
+-    | op=(ROUND | TRUNC) LPAREN exprComponent (COMMA optionalExprComponent)? RPAREN			        # unaryWithOptionalNumericComponent
+-    | op=(MOD | POWER | LOG | RANDOM) LPAREN left=exprComponent COMMA right=exprComponent RPAREN    # binaryNumericComponent
+-;
+-
+ comparisonOperators:
+      BETWEEN LPAREN op=expr COMMA from_=expr COMMA to_=expr RPAREN	                    # betweenAtom
+     | CHARSET_MATCH LPAREN op=expr COMMA  pattern=expr RPAREN							    # charsetMatchAtom
+@@ -201,12 +146,6 @@
+     | EXISTS_IN LPAREN left=expr COMMA right=expr (COMMA retainType)? RPAREN                # existInAtom
+ ;
+ 
+-comparisonOperatorsComponent:
+-     BETWEEN LPAREN op=exprComponent COMMA from_=exprComponent COMMA to_=exprComponent RPAREN    # betweenAtomComponent
+-    | CHARSET_MATCH LPAREN op=exprComponent COMMA  pattern=exprComponent RPAREN                     # charsetMatchAtomComponent
+-    | ISNULL LPAREN exprComponent RPAREN                                                            # isNullAtomComponent
+-;
+-
+ timeOperators:
+     PERIOD_INDICATOR LPAREN expr? RPAREN                                                                                                # periodAtom
+     | FILL_TIME_SERIES LPAREN expr (COMMA op=(SINGLE|ALL))? RPAREN                                                                         # fillTimeAtom
+@@ -226,25 +165,6 @@
+     | MONTHTODAY LPAREN expr RPAREN                                             # monthTodayAtom
+ ;
+ 
+-timeOperatorsComponent:
+-    PERIOD_INDICATOR LPAREN exprComponent? RPAREN                                                                                               # periodAtomComponent
+-    | FILL_TIME_SERIES LPAREN exprComponent (COMMA op=(SINGLE|ALL))? RPAREN                                                                        # fillTimeAtomComponent
+-    | op=(FLOW_TO_STOCK | STOCK_TO_FLOW) LPAREN exprComponent RPAREN	                                                                                    # flowAtomComponent
+-    | TIMESHIFT LPAREN exprComponent COMMA signedInteger RPAREN                                                                                 # timeShiftAtomComponent
+-    | TIME_AGG LPAREN periodIndTo=STRING_CONSTANT (COMMA periodIndFrom=(STRING_CONSTANT| OPTIONAL ))? (COMMA op=optionalExprComponent)? (COMMA delim=(FIRST|LAST))? RPAREN    # timeAggAtomComponent
+-    | CURRENT_DATE LPAREN RPAREN                                                                                                               # currentDateAtomComponent
+-    | DATEDIFF LPAREN dateFrom=exprComponent COMMA dateTo=expr RPAREN                    # dateDiffAtomComponent
+-    | DATEADD LPAREN op=exprComponent COMMA shiftNumber=exprComponent COMMA periodInd=exprComponent RPAREN # dateAddAtomComponent
+-    | YEAR_OP LPAREN exprComponent RPAREN                                                # yearAtomComponent
+-    | MONTH_OP LPAREN exprComponent RPAREN                                               # monthAtomComponent
+-    | DAYOFMONTH LPAREN exprComponent RPAREN                                             # dayOfMonthAtomComponent
+-    | DAYOFYEAR LPAREN exprComponent RPAREN                                              # datOfYearAtomComponent
+-    | DAYTOYEAR LPAREN exprComponent RPAREN                                              # dayToYearAtomComponent
+-    | DAYTOMONTH LPAREN exprComponent RPAREN                                             # dayToMonthAtomComponent
+-    | YEARTODAY LPAREN exprComponent RPAREN                                              # yearTodayAtomComponent
+-    | MONTHTODAY LPAREN exprComponent RPAREN                                             # monthTodayAtomComponent
+-;
+-
+ setOperators:
+     UNION LPAREN left=expr (COMMA expr)+ RPAREN                             # unionAtom
+     | INTERSECT LPAREN left=expr (COMMA expr)+ RPAREN                       # intersectAtom
+@@ -265,10 +185,6 @@
+     NVL LPAREN left=expr COMMA right = expr RPAREN							# nvlAtom
+ ;
+ 
+-conditionalOperatorsComponent:
+-    NVL LPAREN left=exprComponent COMMA right = exprComponent RPAREN        # nvlAtomComponent
+-;
+-
+ aggrOperators:
+     op =(SUM
+     | AVG
+@@ -279,12 +195,11 @@
+     | STDDEV_POP
+     | STDDEV_SAMP
+     | VAR_POP
+-    | VAR_SAMP) LPAREN exprComponent RPAREN                    # aggrComp
++    | VAR_SAMP) LPAREN expr RPAREN                    # aggrComp
+     | COUNT LPAREN RPAREN               # countAggrComp
+ 
+ ;
+ 
+-
+ aggrOperatorsGrouping:
+     op =(SUM
+         | AVG
+@@ -317,28 +232,6 @@
+     | op=RATIO_TO_REPORT LPAREN expr OVER  LPAREN (partition=partitionByClause) RPAREN RPAREN                                                                           # ratioToReportAn
+ ;
+ 
+- anFunctionComponent:
+-   op = ( SUM
+-         | AVG
+-         | COUNT
+-         | MEDIAN
+-         | MIN
+-         | MAX
+-         | STDDEV_POP
+-         | STDDEV_SAMP
+-         | VAR_POP
+-         | VAR_SAMP
+-         | FIRST_VALUE
+-         | LAST_VALUE)
+-         LPAREN exprComponent OVER LPAREN (partition=partitionByClause? orderBy=orderByClause? windowing=windowingClause?)RPAREN RPAREN       #anSimpleFunctionComponent
+-    | op=(LAG |LEAD)  LPAREN exprComponent (COMMA offset=signedInteger(defaultValue=scalarItem)?)?  OVER  LPAREN (partition=partitionByClause? orderBy=orderByClause)   RPAREN RPAREN   # lagOrLeadAnComponent
+-    | op=RANK LPAREN  OVER  LPAREN (partition=partitionByClause? orderBy=orderByClause) RPAREN RPAREN                                                                           # rankAnComponent
+-    | op=RATIO_TO_REPORT LPAREN exprComponent OVER  LPAREN (partition=partitionByClause) RPAREN RPAREN                                                                          # ratioToReportAnComponent
+-;
+-/*---------------------------------------------------END FUNCTIONS-------------------------------------------------*/
+-
+-/*-------------------------------------------------CLAUSE EXPRESSION------------------------------------------------*/
+-/*RENAME CLAUSE */
+ renameClauseItem:
+     fromName=componentID TO toName=componentID
+ ;
+@@ -357,7 +250,7 @@
+ 
+ /*CALC CLAUSE*/
+ calcClauseItem:
+-    (componentRole)? componentID  ASSIGN  exprComponent
++    (componentRole)? componentID  ASSIGN  expr
+ ;
+ /*END CALC CLAUSE*/
+ 
+@@ -441,7 +334,7 @@
+   ;
+ 
+ havingClause:
+-  HAVING exprComponent
++  HAVING expr
+   ;
+ /*-------------------------------------------END GROUPING CLAUSE-----------------------------------------------------*/
+ 
+@@ -457,11 +350,6 @@
+     | componentType
+ ;
+ 
+-outputParameterTypeComponent:
+-    componentType
+-    |scalarType
+-;
+-
+ inputParameterType:
+     scalarType
+     | datasetType
+@@ -531,7 +419,7 @@
+ ;
+ 
+ ruleItemDatapoint:
+-    (ruleName=IDENTIFIER  COLON )? ( WHEN antecedentContiditon=exprComponent THEN )? consequentCondition=exprComponent (erCode)? (erLevel)?
++    (ruleName=IDENTIFIER  COLON )? ( WHEN antecedentContiditon=expr THEN )? consequentCondition=expr (erCode)? (erLevel)?
+ ;
+ 
+ ruleClauseHierarchical:
+@@ -551,11 +439,11 @@
+  ;
+ 
+ codeItemRelation:
+-    ( WHEN exprComponent THEN )? codetemRef=valueDomainValue comparisonOperand? codeItemRelationClause (codeItemRelationClause)*
++    ( WHEN expr THEN )? codetemRef=valueDomainValue comparisonOperand? codeItemRelationClause (codeItemRelationClause)*
+ ;
+ 
+ codeItemRelationClause:
+-    (opAdd=( PLUS | MINUS  ))? rightCodeItem=valueDomainValue ( QLPAREN  rightCondition=exprComponent  QRPAREN )?
++    (opAdd=( PLUS | MINUS  ))? rightCodeItem=valueDomainValue ( QLPAREN  rightCondition=expr  QRPAREN )?
+ ;
+ 
+ valueDomainValue:
+@@ -565,11 +453,10 @@
+ ;
+ 
+ scalarTypeConstraint:
+-    QLPAREN  exprComponent  QRPAREN                     # conditionConstraint
++    QLPAREN  expr  QRPAREN                     # conditionConstraint
+     | GLPAREN  scalarItem (COMMA scalarItem)*  GRPAREN      # rangeConstraint
+ ;
+ 
+-
+ compConstraint:
+     componentType (componentID|multModifier)
+ ;
+@@ -580,7 +467,6 @@
+ 
+ /*--------------------------------------------END DEFINE OPERATOR ---------------------------------------------------*/
+ 
+-
+ /*------------------------------------------VALIDATION OPERATOR ---------------------------------------------------*/
+ validationOutput:
+     INVALID|ALL_MEASURES|ALL
+@@ -653,11 +539,6 @@
+     | OPTIONAL
+ ;
+ 
+-optionalExprComponent:
+-    exprComponent
+-    | OPTIONAL
+-;
+-/* Role name*/
+ componentRole:
+     MEASURE
+     | COMPONENT

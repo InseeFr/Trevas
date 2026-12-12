@@ -1,6 +1,8 @@
 target/
 .cache/
 .cursor/
+# Manual / IDE ANTLR output (Maven writes to target/generated-sources/antlr4)
+vtl-parser/gen/
 **/.DS_Store
 **/*.iml
 **/.idea
