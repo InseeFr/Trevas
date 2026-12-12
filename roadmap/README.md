@@ -34,6 +34,14 @@ Closed after merge / triage. Keep for history; no further engine work expected.
 | [#321](https://github.com/InseeFr/Trevas/issues/321) Set operators (umbrella) | Closed → #394/#395/#396 |
 | [#326](https://github.com/InseeFr/Trevas/issues/326) exists_in (umbrella) | Closed → #388 |
 
+### Temporal operators (PR #588 / `feature/time-operators`)
+
+| Issue | What landed |
+| --- | --- |
+| [#398](https://github.com/InseeFr/Trevas/issues/398) `period_indicator` | Closed — scalar + dataset |
+| [#402](https://github.com/InseeFr/Trevas/issues/402) `time_agg` | Closed — `group all` + period roll-up |
+| [#404](https://github.com/InseeFr/Trevas/issues/404) `fill_time_series` | Closed — SINGLE + ALL, multi-freq |
+
 ### S / numeric / temporal param fixes (PR #582)
 
 | Issue | Notes |
@@ -99,25 +107,23 @@ None open. Last item:
 
 ### L — temporal operators (was umbrella #316)
 
-Branch `feature/time-operators`: extractors, datediff/dateadd, duration↔days, `period_indicator` (scalar + dataset), `fill_time_series`, `time_agg` (group all), `timeshift` / flow↔stock (freq-aware), Time cast; Spark RowMap + struct `vtlType` + safe calc. Time TCK ~24/29; remaining fails are broken TCK fixtures (daytoyear Id_1, yeartoday expected CSV, flow/stock ex_1 Me_1 type).
+Merged via `feature/time-operators` (PR #588). Time TCK leftover fails are broken fixtures
+(daytoyear Id_1, yeartoday expected CSV, flow/stock ex_1 Me_1 type), not missing operators.
 
 | Issue | Operator | Status |
 | --- | --- | --- |
-| [#398](https://github.com/InseeFr/Trevas/issues/398) | `period_indicator` | Done (scalar + dataset) |
-| [#399](https://github.com/InseeFr/Trevas/issues/399) | `datediff` | Done for Instant/Interval (last day of period) |
-| [#400](https://github.com/InseeFr/Trevas/issues/400) | `dateadd` | Done (scalar + dataset calc) |
-| [#401](https://github.com/InseeFr/Trevas/issues/401) | `yeartoday` / `monthtoday` | Done (Y=365D, M=30D) |
-| [#402](https://github.com/InseeFr/Trevas/issues/402) | `time_agg` | Done via `group all` + period roll-up |
-| [#403](https://github.com/InseeFr/Trevas/issues/403) | `getyear` / `getmonth` / `dayof*` | Done |
-| [#404](https://github.com/InseeFr/Trevas/issues/404) | `fill_time_series` | Done (SINGLE + ALL, multi-freq) |
-| [#405](https://github.com/InseeFr/Trevas/issues/405) | `daytoyear` | Done (TCK Id_1 fixture wrong) |
-| [#406](https://github.com/InseeFr/Trevas/issues/406) | `daytomonth` | Done |
+| [#399](https://github.com/InseeFr/Trevas/issues/399) | `datediff` | Closed |
+| [#400](https://github.com/InseeFr/Trevas/issues/400) | `dateadd` | Closed |
+| [#401](https://github.com/InseeFr/Trevas/issues/401) | `yeartoday` / `monthtoday` | Closed |
+| [#403](https://github.com/InseeFr/Trevas/issues/403) | `getyear` / `getmonth` / `dayof*` | Closed |
+| [#405](https://github.com/InseeFr/Trevas/issues/405) | `daytoyear` | Closed (TCK Id_1 fixture wrong) |
+| [#406](https://github.com/InseeFr/Trevas/issues/406) | `daytomonth` | Closed |
 
 Also still L:
 
 | Issue | Notes |
 | --- | --- |
-| [#397](https://github.com/InseeFr/Trevas/issues/397) hierarchy (roll-up) | `check_hierarchy` exists; hierarchical aggregation still :x: in coverage |
+| [#397](https://github.com/InseeFr/Trevas/issues/397) hierarchy (roll-up) | Done locally: modes non_null/non_zero/partial_null (+ others), input default `rule`, output `computed`; RM ex_1–3 green. `condition` clause still unsupported. Close after review. |
 | [#523](https://github.com/InseeFr/Trevas/issues/523) VTL 2.2 | Grammar regen, visitors, TCK 2.2. Already applied: `sum`/`min`/`max` keep INTEGER ([sdmx-twg/vtl#708](https://github.com/sdmx-twg/vtl/issues/708)); provenance goldens follow that. |
 
 ### XL / research (parked)
@@ -141,5 +147,5 @@ Prefer close as **not planned** or **waiting on TCK/spec** rather than leaving f
 
 1. **S** — done (incl. #327)
 2. **M / temporal / cast** — landed on `feature/time-operators` (merged); coverage EN+FR refreshed
-3. **L remaining 2.1** — `hierarchy` roll-up (#397), `unpivot`, analytics in-memory (or document Spark-only), TCK triage
+3. **L remaining 2.1** — `hierarchy` roll-up (#397, pending close), `unpivot`, analytics in-memory (or document Spark-only), TCK triage
 4. Keep watching TCK pass count after each chunk; refresh EN+FR coverage tables in the same PR
