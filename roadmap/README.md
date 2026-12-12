@@ -107,8 +107,8 @@ None open. Last item:
 
 ### L — temporal operators (was umbrella #316)
 
-Merged via `feature/time-operators` (PR #588). Time TCK leftover fails are broken fixtures
-(daytoyear Id_1, yeartoday expected CSV, flow/stock ex_1 Me_1 type), not missing operators.
+Merged via `feature/time-operators` (PR #588). Packaged time CSV/type bugs are rewritten in
+`TckFixtureRepair` before load; focused `TimeOperatorsTckCasesTest` covers the five leaves.
 
 | Issue | Operator | Status |
 | --- | --- | --- |
@@ -147,5 +147,17 @@ Prefer close as **not planned** or **waiting on TCK/spec** rather than leaving f
 
 1. **S** — done (incl. #327)
 2. **M / temporal / cast** — landed on `feature/time-operators` (merged); coverage EN+FR refreshed
-3. **L remaining 2.1** — `hierarchy` / `unpivot` / in-memory analytics landed. TCK Spark3: **24** fails (was 28): hierarchy+unpivot green after harness prelude. Leftovers: valuedomain `check_hierarchy`, time fixture CSV/types, numeric/agg/analytic structure mismatches, if-then-else / `in` NPEs.
+3. **L remaining 2.1** — engine work for VTL 2.1 Spark3 TCK is done for Trevas-owned gaps.
+   Full suite: **5** fails / 183 (all fixture or unspecified-PRNG; do not weaken the engine):
+
+   | Leaf | Why not Trevas |
+   | --- | --- |
+   | Aggregate invocation ex_2 | Expected `Me_1` Number; `sum` of INTEGER stays INTEGER ([sdmx-twg/vtl#708](https://github.com/sdmx-twg/vtl/issues/708), Sum ex_1) |
+   | Analytic invocation ex_1 | Same INTEGER vs Number on analytic `sum` |
+   | Check hierarchy ex_1 | `DS_r` includes `F` / R060 under `partial_null` though no involved Code Item exists in `DS_1` (contradicts check_hierarchy content.rst) |
+   | Random ex_1 / ex_2 | VTL 2.1 does not specify the PRNG; TCK pins opaque reference draws |
+
+   Harness notes: `TckScriptEnrichment` (HR_1 / R050 / myGeoValueDomain), `TckFixtureRepair` (time CSV/types), central skip list `TckKnownFixtureGaps` (assumptions in `TCKTest` + focused suites).
 4. Keep watching TCK pass count after each chunk; refresh EN+FR coverage tables in the same PR
+   Upstream: re-zip when sdmx-twg fixes the three fixture leaves; Random stays non-deterministic vs TCK.
+   Remove matching entries from `TckKnownFixtureGaps` when upstream lands.
