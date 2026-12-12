@@ -93,4 +93,85 @@ public class TimeCalcTest {
     engine.eval("ind := period_indicator(p);");
     assertThat(engine.get("ind")).isEqualTo(PeriodDuration.parse("P3M"));
   }
+
+  /** #432: calc must keep cast-to-duration / cast-to-time_period columns (typed, not dropped). */
+  @Test
+  public void calcCastDurationAndTimePeriodKeepsTypes() throws ScriptException {
+    InMemoryDataset ds =
+        new InMemoryDataset(
+            List.of(List.of("A", "P240D", "2020Q2"), List.of("B", "P1Y", "2020M01")),
+            List.of(
+                new Structured.Component("Id_1", String.class, Dataset.Role.IDENTIFIER),
+                new Structured.Component("dur_s", String.class, Dataset.Role.MEASURE),
+                new Structured.Component("tp_s", String.class, Dataset.Role.MEASURE)));
+    engine.getContext().setAttribute("DS_1", ds, ScriptContext.ENGINE_SCOPE);
+
+    engine.eval("DS_r := DS_1[calc dur := cast(dur_s, duration), tp := cast(tp_s, time_period)];");
+    Dataset result = (Dataset) engine.getContext().getAttribute("DS_r");
+    assertThat(result.getDataStructure().get("dur").getType()).isEqualTo(PeriodDuration.class);
+    assertThat(result.getDataStructure().get("tp").getType()).isEqualTo(Interval.class);
+    assertThat(result.getDataAsMap())
+        .containsExactlyInAnyOrder(
+            Map.of(
+                "Id_1",
+                "A",
+                "dur_s",
+                "P240D",
+                "tp_s",
+                "2020Q2",
+                "dur",
+                PeriodDuration.parse("P240D"),
+                "tp",
+                Interval.parse("2020-04-01T00:00:00Z/2020-07-01T00:00:00Z")),
+            Map.of(
+                "Id_1",
+                "B",
+                "dur_s",
+                "P1Y",
+                "tp_s",
+                "2020M01",
+                "dur",
+                PeriodDuration.parse("P1Y"),
+                "tp",
+                Interval.parse("2020-01-01T00:00:00Z/2020-02-01T00:00:00Z")));
+  }
+
+  /** #105 / #432: cast duration and time_period back to string after calc. */
+  @Test
+  public void calcCastTemporalToStringRoundTrip() throws ScriptException {
+    InMemoryDataset ds =
+        new InMemoryDataset(
+            List.of(List.of("A", "P3M", "2012Q1")),
+            List.of(
+                new Structured.Component("Id_1", String.class, Dataset.Role.IDENTIFIER),
+                new Structured.Component("dur_s", String.class, Dataset.Role.MEASURE),
+                new Structured.Component("tp_s", String.class, Dataset.Role.MEASURE)));
+    engine.getContext().setAttribute("DS_1", ds, ScriptContext.ENGINE_SCOPE);
+
+    engine.eval(
+        "DS_r := DS_1[calc "
+            + "dur := cast(dur_s, duration), "
+            + "tp := cast(tp_s, time_period)]"
+            + "[calc dur_out := cast(dur, string), tp_out := cast(tp, string)];");
+    Dataset result = (Dataset) engine.getContext().getAttribute("DS_r");
+    assertThat(result.getDataStructure().get("dur_out").getType()).isEqualTo(String.class);
+    assertThat(result.getDataStructure().get("tp_out").getType()).isEqualTo(String.class);
+    assertThat(result.getDataAsMap())
+        .containsExactly(
+            Map.of(
+                "Id_1",
+                "A",
+                "dur_s",
+                "P3M",
+                "tp_s",
+                "2012Q1",
+                "dur",
+                PeriodDuration.parse("P3M"),
+                "tp",
+                Interval.parse("2012-01-01T00:00:00Z/2012-04-01T00:00:00Z"),
+                "dur_out",
+                "P3M",
+                "tp_out",
+                "2012Q1"));
+  }
 }
