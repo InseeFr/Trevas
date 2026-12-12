@@ -2,7 +2,7 @@ package fr.insee.vtl.coverage.tck;
 
 /**
  * TCK zip generation only packs each {@code ex_N.vtl}; shared rulesets from the RM {@code
- * examples/intro.rst} are omitted. Prepend them here when the script clearly needs them.
+ * examples/intro.rst} are omitted or truncated. Patch them here when the script clearly needs them.
  */
 public final class TckScriptEnrichment {
 
@@ -28,6 +28,16 @@ public final class TckScriptEnrichment {
       end hierarchical ruleset;
       """;
 
+  /**
+   * Check hierarchy RM intro includes {@code R050}; the packaged {@code v2.1.zip} {@code
+   * transformation.vtl} skips it while {@code DS_r.csv} still expects the E/R050 row.
+   *
+   * @see <a
+   *     href="https://github.com/sdmx-twg/vtl/blob/master/v2.1/docs/reference_manual/operators/Data%20validation%20operators/Check%20hierarchy/examples/intro.rst">RM
+   *     intro</a>
+   */
+  static final String CHECK_HIERARCHY_MISSING_R050 = "; R050 : E = T + U + V errorlevel 0\n    ";
+
   private TckScriptEnrichment() {}
 
   public static String enrich(String displayPath, String script) {
@@ -36,6 +46,9 @@ public final class TckScriptEnrichment {
     }
     if (needsHierarchicalRollupHr1(displayPath, script)) {
       return HIERARCHICAL_ROLLUP_HR_1 + script;
+    }
+    if (needsCheckHierarchyR050(displayPath, script)) {
+      return injectCheckHierarchyR050(script);
     }
     return script;
   }
@@ -48,5 +61,29 @@ public final class TckScriptEnrichment {
       return false;
     }
     return !script.contains("define hierarchical ruleset");
+  }
+
+  private static boolean needsCheckHierarchyR050(String displayPath, String script) {
+    if (displayPath == null || !displayPath.contains("Check hierarchy")) {
+      return false;
+    }
+    if (script.contains("R050")) {
+      return false;
+    }
+    return script.contains("define hierarchical ruleset") && script.contains("R040");
+  }
+
+  /** Insert RM {@code R050} after {@code R040} (zip omits the rule). */
+  private static String injectCheckHierarchyR050(String script) {
+    // Packaged script: "... R040 : D = R + S errorlevel 1\n    ; R060 : ..."
+    String marker = "R040 : D = R + S errorlevel 1\n    ";
+    int at = script.indexOf(marker);
+    if (at < 0) {
+      return script;
+    }
+    int insertAt = at + marker.length();
+    return script.substring(0, insertAt)
+        + CHECK_HIERARCHY_MISSING_R050
+        + script.substring(insertAt);
   }
 }

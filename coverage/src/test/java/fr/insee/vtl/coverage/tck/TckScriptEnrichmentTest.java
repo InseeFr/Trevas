@@ -30,4 +30,31 @@ class TckScriptEnrichmentTest {
     assertThat(TckScriptEnrichment.enrich("Clause operators » Unpivoting » ex_1", script))
         .isEqualTo(script);
   }
+
+  @Test
+  void injectsMissingR050ForCheckHierarchyZipOmission() {
+    String path = "Data validation operators » Check hierarchy » ex_1 » ex_1";
+    String script =
+        """
+        DS_r := check_hierarchy ( DS_1, HR_1 rule Id_2 partial_null all );define hierarchical ruleset HR_1 ( valuedomain rule VD_1 ) is
+            R010 : A = J + K + L errorlevel 5
+            ; R020 : B = M + N + O errorlevel 5
+            ; R030 : C = P + Q errorcode "XX" errorlevel 5
+            ; R040 : D = R + S errorlevel 1
+            ; R060 : F = Y + W + Z errorlevel 7
+            ; R070 : G = B + C
+        end hierarchical ruleset;
+        """;
+    String enriched = TckScriptEnrichment.enrich(path, script);
+    assertThat(enriched).contains("R050 : E = T + U + V errorlevel 0");
+    assertThat(enriched.indexOf("R050")).isLessThan(enriched.indexOf("R060"));
+  }
+
+  @Test
+  void leavesCheckHierarchyAloneWhenR050Present() {
+    String path = "Data validation operators » Check hierarchy » ex_1 » ex_1";
+    String script =
+        "define hierarchical ruleset HR_1 (valuedomain rule VD_1) is R050 : E = T; end hierarchical ruleset;";
+    assertThat(TckScriptEnrichment.enrich(path, script)).isEqualTo(script);
+  }
 }
