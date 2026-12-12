@@ -258,6 +258,7 @@ public class AssignmentVisitor extends VtlBaseVisitor<Object> {
                       null != identifier ? identifier.getText() : rulesetName + "_" + i;
 
                   List<String> codeItems = new ArrayList<>();
+                  List<HierarchyContributor> contributors = new ArrayList<>();
                   VtlParser.CodeItemRelationContext codeItemRelationContext = r.codeItemRelation();
                   String valueDomainValue =
                       codeItemRelationContext.valueDomainValue().IDENTIFIER().getText();
@@ -265,6 +266,8 @@ public class AssignmentVisitor extends VtlBaseVisitor<Object> {
 
                   VtlParser.ComparisonOperandContext comparisonOperandContext =
                       codeItemRelationContext.comparisonOperand();
+                  String comparisonOperator =
+                      comparisonOperandContext != null ? comparisonOperandContext.getText() : null;
 
                   StringBuilder codeItemExpressionBuilder = new StringBuilder();
                   codeItemRelationContext
@@ -274,18 +277,20 @@ public class AssignmentVisitor extends VtlBaseVisitor<Object> {
                             TerminalNode minus = circ.MINUS();
                             String rightCodeItem = circ.rightCodeItem.getText();
                             codeItems.add(rightCodeItem);
-                            if (minus != null)
-                              codeItemExpressionBuilder.append(" -").append(rightCodeItem);
-                            // plus value or plus null & minus null mean plus
-                            codeItemExpressionBuilder.append(" +").append(rightCodeItem);
+                            int sign = minus != null ? -1 : 1;
+                            contributors.add(new HierarchyContributor(rightCodeItem, sign));
+                            codeItemExpressionBuilder
+                                .append(sign < 0 ? " -" : " +")
+                                .append(rightCodeItem);
                           });
 
                   String rightExpressionToEval = codeItemExpressionBuilder.toString();
+                  String comparisonText = comparisonOperator != null ? comparisonOperator : "=";
                   String expressionToEval =
                       "bool_var := "
                           + valueDomainValue
                           + " "
-                          + comparisonOperandContext.getText()
+                          + comparisonText
                           + " "
                           + rightExpressionToEval
                           + ";";
@@ -402,10 +407,12 @@ public class AssignmentVisitor extends VtlBaseVisitor<Object> {
                   return new HierarchicalRule(
                       ruleName,
                       valueDomainValue,
+                      comparisonOperator,
                       expression,
                       leftExpression,
                       rightExpression,
                       codeItems,
+                      contributors,
                       errorCodeExpression,
                       errorLevelExpression);
                 })
