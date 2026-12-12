@@ -54,6 +54,7 @@ public final class TckCaseExecutor {
       softly.assertAll();
       return;
     }
+    script = TckScriptEnrichment.enrich(displayPath, script);
     try {
       engine.eval(script);
     } catch (Throwable t) {
