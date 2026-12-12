@@ -96,8 +96,8 @@ Scalar parameters are visible inside clause expressions (`filter`, `calc`, …) 
 
 ## Calling conventions
 
-At a call site, each argument must be a **variable id**, a **constant**, or `_` (optional placeholder).
-Arbitrary expressions as arguments (for example `add(1 + 2, x * 3)`) are not supported by the Trevas grammar.
+At a call site, each argument is an **expression** or `_` (optional placeholder), per official VTL 2.1
+`parameter: expr | OPTIONAL`.
 
 An operator name must not collide with an existing binding or a native function registered on the engine.
 

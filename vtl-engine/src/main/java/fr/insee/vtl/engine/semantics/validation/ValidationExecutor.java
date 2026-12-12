@@ -1,9 +1,9 @@
 package fr.insee.vtl.engine.semantics.validation;
 
-import static fr.insee.vtl.engine.utils.DefaultMeasureNames.BOOL_VAR;
 import static fr.insee.vtl.model.Dataset.Component;
 import static fr.insee.vtl.model.Dataset.Role.IDENTIFIER;
 import static fr.insee.vtl.model.Dataset.Role.MEASURE;
+import static fr.insee.vtl.model.DefaultMeasureNames.BOOL_VAR;
 
 import fr.insee.vtl.engine.exceptions.InvalidArgumentException;
 import fr.insee.vtl.engine.exceptions.VtlRuntimeException;
@@ -14,6 +14,7 @@ import fr.insee.vtl.model.Dataset;
 import fr.insee.vtl.model.DatasetExpression;
 import fr.insee.vtl.model.HierarchicalRule;
 import fr.insee.vtl.model.HierarchicalRuleset;
+import fr.insee.vtl.model.HierarchicalValidationRuntime;
 import fr.insee.vtl.model.InMemoryDataset;
 import fr.insee.vtl.model.Positioned;
 import fr.insee.vtl.model.ProcessingEngine;
@@ -429,8 +430,8 @@ public final class ValidationExecutor {
       Map<String, Dataset.Role> roles,
       Positioned pos) {
 
-    String filterText = componentId + " = \"" + rule.getValueDomainValue() + "\"";
-    DatasetExpression filtered = runtime.filterKeepingSchema(dsExpr, filterText);
+    DatasetExpression filtered =
+        runtime.filterEqualKeepingSchema(dsExpr, componentId, rule.getValueDomainValue());
 
     List<String> codeItems = rule.getCodeItems();
     Map<String, Object> ruleBindings = extractRuleBindings(bindings, codeItems);

@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import fr.insee.vtl.engine.exceptions.FunctionNotFoundException;
 import fr.insee.vtl.engine.samples.DatasetSamples;
-import fr.insee.vtl.engine.utils.DefaultMeasureNames;
 import fr.insee.vtl.model.Dataset;
+import fr.insee.vtl.model.DefaultMeasureNames;
 import java.util.Map;
 import javax.script.ScriptContext;
 import javax.script.ScriptEngine;

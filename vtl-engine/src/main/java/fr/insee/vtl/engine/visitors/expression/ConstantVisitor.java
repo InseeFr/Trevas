@@ -20,10 +20,10 @@ public class ConstantVisitor extends VtlBaseVisitor<ConstantExpression> {
   @Override
   public ConstantExpression visitConstant(VtlParser.ConstantContext ctx) {
     Positioned pos = fromContext(ctx);
-    if (ctx.INTEGER_CONSTANT() != null) {
+    if (ctx.signedInteger() != null) {
       return new ConstantExpression(Long.parseLong(ctx.getText()), pos);
     }
-    if (ctx.NUMBER_CONSTANT() != null) {
+    if (ctx.signedNumber() != null) {
       return new ConstantExpression(Double.parseDouble(ctx.getText()), pos);
     }
     if (ctx.BOOLEAN_CONSTANT() != null) {

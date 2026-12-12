@@ -80,7 +80,7 @@ public final class HavingPlanner {
     }
 
     @Override
-    public ResolvableExpression visitCountAggr(VtlParser.CountAggrContext ctx) {
+    public ResolvableExpression visitCountAggrComp(VtlParser.CountAggrCompContext ctx) {
       String countName = AggregationNames.COUNT_MEASURE;
       if (existingCollectors.containsKey(countName) || extras.containsKey(countName)) {
         return AggregationColumnReferences.countMeasure(fromContext(ctx));
@@ -98,9 +98,10 @@ public final class HavingPlanner {
       }
       String measureName = ctx.expr().getText();
       ResolvableExpression measureExpr = measureReference(ctx.expr());
-      AggregationExpression agg = AggregationExpressionFactory.fromAggrDataset(ctx, measureExpr);
-      // Spark convertAggregation uses the map key as the source column; encode source in the key.
-      String temp = nextTempName(measureName);
+      AggregationExpression agg =
+          AggregationExpressionFactory.fromAggrDataset(ctx, measureExpr)
+              .withSourceColumn(measureName);
+      String temp = nextTempName();
       extras.put(temp, agg);
       return AggregationColumnReferences.columnReference(
           fromContext(ctx), temp, (Class<?>) agg.getType());
@@ -200,11 +201,6 @@ public final class HavingPlanner {
 
     private String nextTempName() {
       return "__having_" + (nextTemp++);
-    }
-
-    /** {@code __having_N__src_<measure>} so Spark can aggregate {@code measure} into this alias. */
-    private String nextTempName(String sourceMeasure) {
-      return nextTempName() + "__src_" + sourceMeasure;
     }
 
     private static int compareNumbers(Object left, Object right) {

@@ -69,17 +69,19 @@ public class AggregateTest {
   @Test
   void testAggregateGroupAll() throws ScriptException {
     engine.put("ds1", dataset);
-    // Converts identifier name in place; country is kept (VTL group all).
-    engine.eval("res := ds1[aggr test := sum(age) group all length(name)];");
+    // Official GROUP ALL has no conversion expr; length is a calc measure, then group by keys.
+    engine.eval(
+        "res := ds1[calc name_len := length(name)]"
+            + "[aggr test := sum(age) group by name_len, country];");
 
     var actual = ((Dataset) engine.get("res"));
 
     assertThat(actual.getDataAsMap())
         .containsExactlyInAnyOrder(
-            Map.of("name", 7L, "country", "norway", "test", 10L),
-            Map.of("name", 4L, "country", "france", "test", 11L),
-            Map.of("name", 6L, "country", "france", "test", 12L),
-            Map.of("name", 7L, "country", "france", "test", 13L));
+            Map.of("name_len", 7L, "country", "norway", "test", 10L),
+            Map.of("name_len", 4L, "country", "france", "test", 11L),
+            Map.of("name_len", 6L, "country", "france", "test", 12L),
+            Map.of("name_len", 7L, "country", "france", "test", 13L));
   }
 
   @Test

@@ -305,7 +305,7 @@ public class InMemoryProcessingEngine implements ProcessingEngine {
           for (Component component : left.getIdentifiers()) {
             out.set(component.getName(), point.get(component.getName()));
           }
-          out.set(fr.insee.vtl.engine.utils.DefaultMeasureNames.BOOL_VAR, exists);
+          out.set(fr.insee.vtl.model.DefaultMeasureNames.BOOL_VAR, exists);
           result.add(out);
         }
         return InMemoryDataset.ofDataPoints(result, outputStructure);
@@ -322,9 +322,7 @@ public class InMemoryProcessingEngine implements ProcessingEngine {
     List<Component> components = new java.util.ArrayList<>(left.getIdentifiers());
     components.add(
         new Component(
-            fr.insee.vtl.engine.utils.DefaultMeasureNames.BOOL_VAR,
-            Boolean.class,
-            Dataset.Role.MEASURE));
+            fr.insee.vtl.model.DefaultMeasureNames.BOOL_VAR, Boolean.class, Dataset.Role.MEASURE));
     return new DataStructure(components);
   }
 

@@ -4,17 +4,17 @@ import static fr.insee.vtl.model.Structured.Component;
 
 import fr.insee.vtl.model.Dataset;
 import fr.insee.vtl.model.Structured;
-import io.sdmx.api.io.ReadableDataLocation;
+import io.sdmx.api.io.IReadableDataLocation;
 import io.sdmx.api.sdmx.constants.TEXT_TYPE;
-import io.sdmx.api.sdmx.model.beans.SdmxBeans;
-import io.sdmx.api.sdmx.model.beans.base.ComponentBean;
+import io.sdmx.api.sdmx.model.beans.ISdmxBeans;
+import io.sdmx.api.sdmx.model.beans.base.IComponentBean;
 import io.sdmx.api.sdmx.model.beans.base.INamedBean;
-import io.sdmx.api.sdmx.model.beans.datastructure.DataStructureBean;
-import io.sdmx.api.sdmx.model.beans.datastructure.DataflowBean;
+import io.sdmx.api.sdmx.model.beans.datastructure.IDataStructureBean;
+import io.sdmx.api.sdmx.model.beans.datastructure.IDataflowBean;
 import io.sdmx.api.sdmx.model.beans.reference.ICrossReferenceBean;
 import io.sdmx.api.sdmx.model.beans.transformation.IVtlMappingBean;
-import io.sdmx.format.ml.api.engine.StaxStructureReaderEngine;
-import io.sdmx.format.ml.engine.structure.reader.v3.StaxStructureReaderEngineV3;
+import io.sdmx.format.ml.api.engine.IStaxStructureReaderEngine;
+import io.sdmx.format.ml.engine.structure.reader.v3.StaxStructureReaderEngineV3_0;
 import io.sdmx.im.beans.builder.V3BeansBuilder;
 import io.sdmx.utils.core.io.InMemoryReadableDataLocation;
 import io.sdmx.utils.core.io.ReadableDataLocationTmp;
@@ -27,16 +27,17 @@ import java.util.stream.Stream;
 
 public class TrevasSDMXUtils {
 
-  private static final StaxStructureReaderEngine structureReaderSDMX3 =
-      StaxStructureReaderEngineV3.getInstance();
+  /** Fixture / registry payloads use SDMX-ML 3.0 ({@code schemas/v3_0}). */
+  private static final IStaxStructureReaderEngine structureReaderSDMX3 =
+      StaxStructureReaderEngineV3_0.getInstance();
 
-  public static SdmxBeans parseSdmxBeans(ReadableDataLocation rdl) {
+  public static ISdmxBeans parseSdmxBeans(IReadableDataLocation rdl) {
     return structureReaderSDMX3.getSdmxBeans(rdl, V3BeansBuilder.DEFAULT_INSTANCE);
   }
 
-  public static Map<String, Structured.DataStructure> parseDataStructure(SdmxBeans sdmxBeans) {
-    Map<String, DataStructureBean> mapping = vtlMapping(sdmxBeans);
-    Map<String, DataStructureBean> dataflows = dataflows(sdmxBeans);
+  public static Map<String, Structured.DataStructure> parseDataStructure(ISdmxBeans sdmxBeans) {
+    Map<String, IDataStructureBean> mapping = vtlMapping(sdmxBeans);
+    Map<String, IDataStructureBean> dataflows = dataflows(sdmxBeans);
     return Stream.concat(
             dataflows.entrySet().stream().filter(e -> !mapping.containsValue(e.getValue())),
             mapping.entrySet().stream())
@@ -44,13 +45,13 @@ public class TrevasSDMXUtils {
   }
 
   public static Map<String, Structured.DataStructure> parseMappedDataStructure(
-      SdmxBeans sdmxBeans) {
-    Map<String, DataStructureBean> mapping = vtlMapping(sdmxBeans);
+      ISdmxBeans sdmxBeans) {
+    Map<String, IDataStructureBean> mapping = vtlMapping(sdmxBeans);
     return mapping.entrySet().stream()
         .collect(Collectors.toMap(Map.Entry::getKey, e -> convertStructure(e.getValue())));
   }
 
-  private static Structured.DataStructure convertStructure(DataStructureBean sdmxStructure) {
+  private static Structured.DataStructure convertStructure(IDataStructureBean sdmxStructure) {
     List<Component> components =
         sdmxStructure.getComponents().stream()
             .map(
@@ -66,7 +67,7 @@ public class TrevasSDMXUtils {
     return new Structured.DataStructure(components);
   }
 
-  private static Class<?> convertType(ComponentBean sdmxComp) {
+  private static Class<?> convertType(IComponentBean sdmxComp) {
     TEXT_TYPE textType = sdmxComp.getTextType();
     if (textType == null) {
       textType = TEXT_TYPE.STRING;
@@ -83,7 +84,7 @@ public class TrevasSDMXUtils {
     };
   }
 
-  private static String convertValuedomain(ComponentBean sdmxComp) {
+  private static String convertValuedomain(IComponentBean sdmxComp) {
     if (null == sdmxComp.getRepresentation()
         || null == sdmxComp.getRepresentation().getRepresentation()) return null;
     var codelistRef = sdmxComp.getRepresentation().getRepresentation();
@@ -93,7 +94,7 @@ public class TrevasSDMXUtils {
     return codelistRef.getReference().getIdentifiableId();
   }
 
-  private static Dataset.Role convertTypeToRole(ComponentBean.COMPONENT_TYPE type) {
+  private static Dataset.Role convertTypeToRole(IComponentBean.COMPONENT_TYPE type) {
     return switch (type) {
       case MEASURE -> Dataset.Role.MEASURE;
       case ATTRIBUTE, METADATA_ATTRIBUE -> Dataset.Role.ATTRIBUTE;
@@ -103,7 +104,7 @@ public class TrevasSDMXUtils {
   }
 
   public static Structured.DataStructure buildStructureFromSDMX3(
-      SdmxBeans beans, String structureID) {
+      ISdmxBeans beans, String structureID) {
     var structures = parseDataStructure(beans);
     return structures.get(structureID);
   }
@@ -119,52 +120,52 @@ public class TrevasSDMXUtils {
         });
   }
 
-  private static DataStructureBean resolveDataStructure(
-      SdmxBeans sdmxBeans, ICrossReferenceBean<DataStructureBean> dataStructureRef) {
+  private static IDataStructureBean resolveDataStructure(
+      ISdmxBeans sdmxBeans, ICrossReferenceBean<IDataStructureBean> dataStructureRef) {
     return sdmxBeans.getDataStructures().stream()
         .filter(dataStructureRef::isMatch)
         .collect(toSingleton());
   }
 
-  public static Map<String, DataStructureBean> dataflows(SdmxBeans sdmxBeans) {
+  public static Map<String, IDataStructureBean> dataflows(ISdmxBeans sdmxBeans) {
     return sdmxBeans.getDataflows().stream()
-        .map(DataflowBean::getDataStructureRef)
+        .map(IDataflowBean::getDataStructureRef)
         .map(ref -> resolveDataStructure(sdmxBeans, ref))
         .collect(Collectors.toMap(INamedBean::getId, dataStructureBean -> dataStructureBean));
   }
 
-  public static Map<String, DataStructureBean> vtlMapping(SdmxBeans sdmxBeans) {
+  public static Map<String, IDataStructureBean> vtlMapping(ISdmxBeans sdmxBeans) {
     // Find the structure using the mapping.
     // mapping -> dataflow -> structure.
-    List<IVtlMappingBean> mappings =
-        sdmxBeans.getVtlMappingSchemeBean().stream().flatMap(m -> m.getItems().stream()).toList();
-    return mappings.stream()
+    return sdmxBeans.getVtlMappingSchemeBean().stream()
+        .flatMap(m -> m.getItems().stream())
+        .map(IVtlMappingBean.class::cast)
         .collect(
             Collectors.toMap(
                 IVtlMappingBean::getAlias,
                 m ->
                     sdmxBeans.getDataflows().stream()
                         .filter(df -> m.getMapped().isMatch(df))
-                        .map(DataflowBean::getDataStructureRef)
+                        .map(IDataflowBean::getDataStructureRef)
                         .map(ref -> resolveDataStructure(sdmxBeans, ref))
                         .collect(toSingleton())));
   }
 
   public static Structured.DataStructure buildStructureFromSDMX3(
-      ReadableDataLocation rdl, String structureID) {
-    SdmxBeans sdmxBeans = parseSdmxBeans(rdl);
+      IReadableDataLocation rdl, String structureID) {
+    ISdmxBeans sdmxBeans = parseSdmxBeans(rdl);
     return buildStructureFromSDMX3(sdmxBeans, structureID);
   }
 
   public static Structured.DataStructure buildStructureFromSDMX3(
       String sdmxDSDPath, String structureID) {
-    ReadableDataLocation rdl = new ReadableDataLocationTmp(sdmxDSDPath);
+    IReadableDataLocation rdl = new ReadableDataLocationTmp(sdmxDSDPath);
     return buildStructureFromSDMX3(rdl, structureID);
   }
 
   public static Structured.DataStructure buildStructureFromSDMX3(
       InputStream sdmxDSD, String structureID) {
-    ReadableDataLocation rdl = new InMemoryReadableDataLocation(sdmxDSD);
+    IReadableDataLocation rdl = new InMemoryReadableDataLocation(sdmxDSD);
     return buildStructureFromSDMX3(rdl, structureID);
   }
 }

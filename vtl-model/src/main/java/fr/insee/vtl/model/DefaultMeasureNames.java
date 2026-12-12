@@ -1,8 +1,5 @@
-package fr.insee.vtl.engine.utils;
+package fr.insee.vtl.model;
 
-import fr.insee.vtl.model.DatasetExpression;
-import fr.insee.vtl.model.ResolvableExpression;
-import fr.insee.vtl.model.Structured;
 import java.util.Collection;
 import java.util.List;
 

@@ -3,8 +3,8 @@ package fr.insee.vtl.spark.processing.engine;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.insee.vtl.engine.VtlScriptEngine;
-import fr.insee.vtl.engine.utils.DefaultMeasureNames;
 import fr.insee.vtl.model.Dataset;
+import fr.insee.vtl.model.DefaultMeasureNames;
 import fr.insee.vtl.model.InMemoryDataset;
 import java.util.HashMap;
 import java.util.List;

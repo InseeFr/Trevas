@@ -46,6 +46,7 @@ flowchart TB
 
   subgraph model["vtl-model — contracts &amp; data"]
     PE(("ProcessingEngine"))
+    HVR(("HierarchicalValidationRuntime"))
     PEF["ProcessingEngineFactory"]
     DE["DatasetExpression"]
     RE["ResolvableExpression"]
@@ -62,8 +63,10 @@ flowchart TB
   FV --> EX
   EX --> ATTR
   EX --> PE
+  EX -.->|"check_hierarchy"| HVR
   PE --> IMPE
   PE --> SPE
+  HVR --> SPE
   IMPE --> DE
   SPE --> DE
   EX --> DR
@@ -78,7 +81,7 @@ flowchart TB
   PEF -.->|"bootstrap"| SPE
 
   classDef iface fill:#e8f4fc,stroke:#4a90d9
-  class PE iface
+  class PE,HVR iface
 ```
 
 **Dataset path** (operators): visitor → executor → `ProcessingEngine` → `DatasetResults.withStructure` → `DatasetExpression`.
@@ -90,10 +93,10 @@ flowchart TB
 | Module | Package / class | Role |
 |--------|-----------------|------|
 | **vtl-antlr** | generated visitors | VTL grammar, parse tree |
-| **vtl-model** | `ProcessingEngine`, `DatasetExpression`, `ResolvableExpression`, `Dataset` | Runtime-agnostic contracts and data bindings |
+| **vtl-model** | `ProcessingEngine`, `HierarchicalValidationRuntime`, `DatasetExpression`, `ResolvableExpression`, `Dataset` | Runtime-agnostic contracts and data bindings (no parser) |
 | **vtl-engine** | `visitors` | Parse-tree dispatch only |
 | **vtl-engine** | `semantics.<domain>` | VTL operator logic (`join`, `aggregation`, `validation`, `time`, …) |
 | **vtl-engine** | `semantics.attribute` | Cross-cutting viral attribute propagation |
 | **vtl-engine** | `processors.InMemoryProcessingEngine` | Default in-memory `ProcessingEngine` |
 | **vtl-engine** | `functions.providers` | Built-in scalar native functions (`Map<String, List<Method>>`) |
-| **vtl-spark** / **vtl-spark4** | `SparkProcessingEngine` | Spark-backed `ProcessingEngine` |
+| **vtl-spark** / **vtl-spark4** | `SparkProcessingEngine` | Spark-backed `ProcessingEngine` (+ optional `HierarchicalValidationRuntime`); compile-depends on `vtl-model` only |

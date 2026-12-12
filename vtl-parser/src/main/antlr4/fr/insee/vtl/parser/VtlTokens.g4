@@ -36,8 +36,8 @@ lexer grammar VtlTokens;
   CURRENT_DATE      : 'current_date';
   DATEDIFF          : 'datediff';
   DATEADD           : 'dateadd';
-  GETYEAR           : 'getyear';
-  GETMONTH          : 'getmonth';
+  YEAR_OP           : 'getyear';
+  MONTH_OP          : 'getmonth';
   DAYOFMONTH        : 'dayofmonth';
   DAYOFYEAR         : 'dayofyear';
   DAYTOYEAR         : 'daytoyear';
@@ -119,9 +119,8 @@ lexer grammar VtlTokens;
   TYPE              : 'type';
   NVL               : 'nvl';
   HIERARCHY         : 'hierarchy';
-  OPTIONAL			    : '_';
-  INVALID			      : 'invalid';
-  LEVENSHTEIN       : 'levenshtein';
+  OPTIONAL			: '_';
+  INVALID			: 'invalid';
 
   VALUE_DOMAIN			          : 'valuedomain';
   VARIABLE				            : 'variable';
@@ -259,22 +258,31 @@ DIGITS0_9:
     '0'..'9'
 ;
 
-INTEGER_CONSTANT
-  :
-  MINUS?DIGITS0_9+
-  ;
+INTEGER_CONSTANT:
+  DIGITS0_9+
+;
 
-NUMBER_CONSTANT
-  :
-  INTEGER_CONSTANT '.' INTEGER_CONSTANT* /*FLOATEXP?
-  | INTEGER_CONSTANT+ FLOATEXP*/
-  ;
+NUMBER_CONSTANT:
+  INTEGER_CONSTANT '.' INTEGER_CONSTANT
+;
 
 BOOLEAN_CONSTANT
   :
   'true'
   | 'false'
   ;
+
+/*
+TIME_UNIT
+    :
+    '"A"'
+    |'"S"'
+    |'"M"'
+    |'"Q"'
+    |'"W"'
+    |'"D"'
+    |'"T"'
+    ;*/
 
 STRING_CONSTANT
   :
@@ -357,18 +365,6 @@ IDENTIFIER
     | (MONTH MINUS DAY MINUS YEAR)
     ;*/
 
-TIME_UNIT
-    :
-    'A'
-    |'S'
-    |'M'
-    |'Q'
-    |'W'
-    |'D'
-    |'T'
-    ;
-
-
  /* old
     TIME
     :
@@ -391,12 +387,11 @@ EOL
 
 ML_COMMENT
   :
-  ('/*' (.)*? '*/')-> channel(2);
+  '/*' .*? '*/' -> channel(2);
 
-/* Line comment: do not require a trailing newline (valid at end of file). */
 SL_COMMENT
   :
-  '//' ~[\r\n]* ->channel(2);
+  '//' ~[\r\n]*  ->channel(2);
 
 /*
 

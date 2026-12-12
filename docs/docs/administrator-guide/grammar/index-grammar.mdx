@@ -8,24 +8,35 @@ custom_edit_url: null
 
 ## Usage of the VTL grammar
 
-Trevas on the VTL formal grammar expressed with [EBNF](https://fr.wikipedia.org/wiki/Extended_Backus-Naur_Form). The reference is the version 2.1 upgrade published in July 2024 [on the SDMX web site](https://github.com/sdmx-twg/vtl/tree/master/v2.1/src/main/antlr4/org/sdmx/vtl).
+Trevas uses the VTL formal grammar expressed with [EBNF](https://fr.wikipedia.org/wiki/Extended_Backus-Naur_Form). The reference is SDMX-VTL **2.1** ([`sdmx-twg/vtl` `v2.1`](https://github.com/sdmx-twg/vtl/tree/master/v2.1/src/main/antlr4/org/sdmx/vtl)).
 
-The grammar consists of two files ready to be processed by the [Antlr](https://www.antlr.org/) parser generator:
+The grammar consists of two Antlr files:
 
-- [VtlTokens.g4](https://github.com/InseeFr/Trevas/blob/master/vtl-parser/src/main/antlr4/fr/insee/vtl/parser/VtlTokens.g4) contains the list of valid VTL terms.
+- [VtlTokens.g4](https://github.com/InseeFr/Trevas/blob/master/vtl-parser/src/main/antlr4/fr/insee/vtl/parser/VtlTokens.g4) - lexer vocabulary
+- [Vtl.g4](https://github.com/InseeFr/Trevas/blob/master/vtl-parser/src/main/antlr4/fr/insee/vtl/parser/Vtl.g4) - parser rules
 
-- [Vtl.g4](https://github.com/InseeFr/Trevas/blob/master/vtl-parser/src/main/antlr4/fr/insee/vtl/parser/Vtl.g4) contains the rules that produce valid VTL expressions.
+Antlr generates the Java lexer/parser/visitor API shipped in the [`vtl-parser`](https://github.com/InseeFr/Trevas/tree/master/vtl-parser) module (imports rewritten onto the shaded `vtl-antlr` runtime).
 
-Antlr uses these files to produce a lexer that creates a list of vocabulary symbols from an input character stream, and a parser that creates the grammatical structure corresponding to this list of symbols. Antlr can generate parsers usable in different target languages. Trevas uses the Java parser, which is exposed in the [`vtl-parser`](https://github.com/InseeFr/Trevas/tree/master/vtl-parser) module.
+### Source layout
+
+| Path | Role |
+| --- | --- |
+| `vtl-parser/upstream/sdmx-vtl-2.1/` | Immutable copy of the official 2.1 `.g4` files |
+| `vtl-parser/patches/0001-dedup-expr-component.patch` | Sole intentional Trevas delta |
+| `vtl-parser/src/main/antlr4/...` | Patched grammar consumed by `antlr4-maven-plugin` |
+
+Apply or refresh with `./vtl-parser/scripts/apply-grammar-patch.sh` (details in [`vtl-parser/docs/grammar-patch.md`](https://github.com/InseeFr/Trevas/blob/master/vtl-parser/docs/grammar-patch.md)).
 
 ### Adaptations of the grammar
 
-In order to improve performance and functionalities, minor modifications were made to the VTL grammar used in Trevas.
+Trevas keeps **one** structural patch on top of official 2.1: the `expr` / `exprComponent` deduplication.
 
-#### Simplification of the grammatical tree
+#### Dedup of `expr` / `exprComponent`
 
-As documented [here](https://github.com/VTL-Community/VTL-Community/issues/5) and [here](https://github.com/InseeFr/Trevas-JS/issues/40), the `expr` and `exprComp` branches of the grammatical tree are nearly identical. In order to avoid implementing the same logic twice, the `exprComp` branch was commented out in the [498c1f8](https://github.com/InseeFr/Trevas/commit/498c1f8be39702fbcfc89a3144ac1842d7771d93) commit. It was then noticed that this modification wrongly invalidated the `COUNT()` expression, and the corresponding rule was therefore reactivated in the grammar with the [54f86f2] (https://github.com/InseeFr/Trevas/commit/54f86f27d2e8fdd57df1439d74ed56d225064a7d) commit.
+As documented [here](https://github.com/VTL-Community/VTL-Community/issues/5) and [here](https://github.com/InseeFr/Trevas-JS/issues/40), the dataset and component expression cascades are nearly identical. The patch drops the parallel `*Component` cascade, rewires call sites to `expr`, folds Component-only alternatives such as `RANK` into `anFunction`, and hangs `aggrOperators` off `functions` (after `aggrOperatorsGrouping`) so forms like `count()` remain parseable in `having` / `calc` while `avg(ds)` stays a dataset aggregate.
 
-#### Addition of distance operators
+No other grammar forks (dedicated `levenshtein`, `TIME_UNIT`, `GROUP ALL expr`, enabled `customPivot`, `GETYEAR` rename, …): stay aligned with official 2.1.
 
-Distance operators like Levenshtein of Jaro-Winkler are commonly used in tests of character strings. In order to allow them in VTL expressions, the [036dc60](https://github.com/InseeFr/Trevas/commit/036dc6055240a38c19be7afd1d3067e370353f9f) commit added to the grammar a `distanceOperators` section containing a `LEVENSHTEIN` rule, as well as the `LEVENSHTEIN` symbol in the lexer file.
+#### Distance operators (engine, not grammar)
+
+`levenshtein` is registered as a native function on the engine (`DistanceFunctionsProvider`) and called like any other UDO / generic call (`levenshtein(a, b)`). It is **not** a dedicated grammar atom.

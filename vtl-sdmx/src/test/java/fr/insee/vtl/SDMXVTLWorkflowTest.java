@@ -7,7 +7,7 @@ import fr.insee.vtl.model.Dataset;
 import fr.insee.vtl.model.PersistentDataset;
 import fr.insee.vtl.model.Structured;
 import fr.insee.vtl.sdmx.SDMXVTLWorkflow;
-import io.sdmx.api.io.ReadableDataLocation;
+import io.sdmx.api.io.IReadableDataLocation;
 import io.sdmx.utils.core.io.ReadableDataLocationTmp;
 import java.util.List;
 import java.util.Map;
@@ -39,7 +39,7 @@ public class SDMXVTLWorkflowTest {
 
     String url =
         "https://registry.sdmx.io/sdmx/v2/structure/transformationscheme/FR1/BPE_CENSUS/+/?format=sdmx-3.0&references=all";
-    ReadableDataLocation rdl = new ReadableDataLocationTmp(url);
+    IReadableDataLocation rdl = new ReadableDataLocationTmp(url);
     SDMXVTLWorkflow sdmxVtlWorkflow = new SDMXVTLWorkflow(engine, rdl, Map.of());
 
     System.out.println(sdmxVtlWorkflow.getTransformationsVTL());
@@ -51,7 +51,8 @@ public class SDMXVTLWorkflowTest {
 
   @Test
   void testGetEmptyDataset() {
-    ReadableDataLocation rdl = new ReadableDataLocationTmp("src/test/resources/DSD_BPE_CENSUS.xml");
+    IReadableDataLocation rdl =
+        new ReadableDataLocationTmp("src/test/resources/DSD_BPE_CENSUS.xml");
     SDMXVTLWorkflow sdmxVtlWorkflow = new SDMXVTLWorkflow(engine, rdl, Map.of());
     Map<String, Dataset> emptyDatasets = sdmxVtlWorkflow.getMappedEmptyDatasets();
 
@@ -91,7 +92,8 @@ public class SDMXVTLWorkflowTest {
 
   @Test
   public void testGetRulesetsVTL() {
-    ReadableDataLocation rdl = new ReadableDataLocationTmp("src/test/resources/DSD_BPE_CENSUS.xml");
+    IReadableDataLocation rdl =
+        new ReadableDataLocationTmp("src/test/resources/DSD_BPE_CENSUS.xml");
     SDMXVTLWorkflow sdmxVtlWorkflow = new SDMXVTLWorkflow(engine, rdl, Map.of());
     assertThat(sdmxVtlWorkflow.getRulesetsVTL())
         .isEqualToIgnoringWhitespace(
@@ -108,7 +110,8 @@ public class SDMXVTLWorkflowTest {
 
   @Test
   public void testGetTransformationsVTL() {
-    ReadableDataLocation rdl = new ReadableDataLocationTmp("src/test/resources/DSD_BPE_CENSUS.xml");
+    IReadableDataLocation rdl =
+        new ReadableDataLocationTmp("src/test/resources/DSD_BPE_CENSUS.xml");
     SDMXVTLWorkflow sdmxVtlWorkflow = new SDMXVTLWorkflow(engine, rdl, Map.of());
     assertThat(sdmxVtlWorkflow.getTransformationsVTL())
         .isEqualToIgnoringWhitespace(

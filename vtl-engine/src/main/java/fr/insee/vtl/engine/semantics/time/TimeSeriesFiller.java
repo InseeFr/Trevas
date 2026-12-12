@@ -48,7 +48,7 @@ final class TimeSeriesFiller {
       if (period == null) {
         continue;
       }
-      String freq = TimeValues.frequencyOf(timeColumn.getType(), period);
+      String freq = TimeValues.frequencyOf(period);
       Interval aligned = SdmxTimePeriods.align(period, freq);
       List<Object> key = seriesKeys.stream().map(row::get).toList();
       bySeries

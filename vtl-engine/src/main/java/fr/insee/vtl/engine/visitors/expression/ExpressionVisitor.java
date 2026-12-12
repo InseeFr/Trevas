@@ -10,7 +10,6 @@ import fr.insee.vtl.engine.visitors.ClauseVisitor;
 import fr.insee.vtl.engine.visitors.expression.functions.AggregateFunctionsVisitor;
 import fr.insee.vtl.engine.visitors.expression.functions.AnalyticFunctionsVisitor;
 import fr.insee.vtl.engine.visitors.expression.functions.ComparisonFunctionsVisitor;
-import fr.insee.vtl.engine.visitors.expression.functions.DistanceFunctionsVisitor;
 import fr.insee.vtl.engine.visitors.expression.functions.GenericFunctionsVisitor;
 import fr.insee.vtl.engine.visitors.expression.functions.JoinFunctionsVisitor;
 import fr.insee.vtl.engine.visitors.expression.functions.MembershipFunctionsVisitor;
@@ -52,7 +51,6 @@ public class ExpressionVisitor extends VtlBaseVisitor<ResolvableExpression> {
   private final MembershipFunctionsVisitor membershipFunctionsVisitor;
   private final JoinFunctionsVisitor joinFunctionsVisitor;
   private final GenericFunctionsVisitor genericFunctionsVisitor;
-  private final DistanceFunctionsVisitor distanceFunctionsVisitor;
   private final TimeFunctionsVisitor timeFunctionsVisitor;
   private final ValidationFunctionsVisitor validationFunctionsVisitor;
   private final AggregateFunctionsVisitor aggregateFunctionsVisitor;
@@ -87,7 +85,6 @@ public class ExpressionVisitor extends VtlBaseVisitor<ResolvableExpression> {
     membershipFunctionsVisitor = new MembershipFunctionsVisitor(this, processingEngine);
     joinFunctionsVisitor = new JoinFunctionsVisitor(this, processingEngine);
     numericFunctionsVisitor = new NumericFunctionsVisitor(this, genericFunctionsVisitor);
-    distanceFunctionsVisitor = new DistanceFunctionsVisitor(this, genericFunctionsVisitor);
     timeFunctionsVisitor =
         new TimeFunctionsVisitor(genericFunctionsVisitor, this, processingEngine);
     validationFunctionsVisitor = new ValidationFunctionsVisitor(this, processingEngine, engine);
@@ -317,18 +314,6 @@ public class ExpressionVisitor extends VtlBaseVisitor<ResolvableExpression> {
   }
 
   /**
-   * Visits expressions involving distance functions.
-   *
-   * @param ctx The scripting context for the expression.
-   * @return A <code>ResolvableExpression</code> resolving to the result of the distance function.
-   * @see DistanceFunctionsVisitor
-   */
-  @Override
-  public ResolvableExpression visitDistanceFunctions(VtlParser.DistanceFunctionsContext ctx) {
-    return distanceFunctionsVisitor.visit(ctx.distanceOperators());
-  }
-
-  /**
    * Visits expressions involving time functions.
    *
    * @param ctx The scripting context for the expression.
@@ -378,8 +363,8 @@ public class ExpressionVisitor extends VtlBaseVisitor<ResolvableExpression> {
   }
 
   @Override
-  public ResolvableExpression visitCountAggr(VtlParser.CountAggrContext ctx) {
-    return aggregateFunctionsVisitor.visitCountAggr(ctx);
+  public ResolvableExpression visitCountAggrComp(VtlParser.CountAggrCompContext ctx) {
+    return aggregateFunctionsVisitor.visitCountAggrComp(ctx);
   }
 
   /**

@@ -3,7 +3,6 @@ package fr.insee.vtl.engine.semantics.udo;
 import fr.insee.vtl.engine.VtlScriptEngine;
 import fr.insee.vtl.engine.exceptions.UnimplementedException;
 import fr.insee.vtl.engine.exceptions.VtlRuntimeException;
-import fr.insee.vtl.engine.visitors.expression.ConstantVisitor;
 import fr.insee.vtl.model.Dataset;
 import fr.insee.vtl.model.Positioned;
 import fr.insee.vtl.model.Structured;
@@ -17,8 +16,6 @@ import javax.script.ScriptContext;
 
 /** Builds {@link UdoDefinition} from a define-operator parse tree. */
 public final class UdoDefineExecutor {
-
-  private static final ConstantVisitor CONSTANTS = new ConstantVisitor();
 
   private UdoDefineExecutor() {}
 
@@ -83,8 +80,9 @@ public final class UdoDefineExecutor {
     } else {
       type = parseInputType(item.inputParameterType(), pos);
     }
-    if (item.constant() != null) {
-      var constant = CONSTANTS.visit(item.constant());
+    if (item.scalarItem() != null) {
+      var constant =
+          fr.insee.vtl.engine.visitors.expression.ScalarItems.asConstant(item.scalarItem());
       Object value = constant.resolve(java.util.Map.of());
       if (value != null && !UdoTypes.isAssignable(type, value.getClass())) {
         throw new VtlScriptException(

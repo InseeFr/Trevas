@@ -16,16 +16,8 @@ final class TimeValues {
 
   private TimeValues() {}
 
-  static String frequencyOf(Class<?> declaredType, Interval period) {
-    if (Instant.class.equals(declaredType) || LocalDate.class.equals(declaredType)) {
-      // Date point identifiers: series frequency is annual in the VTL TCK fixtures.
-      return "A";
-    }
-    if (OffsetDateTime.class.equals(declaredType) && period != null) {
-      String code = SdmxTimePeriods.indicatorCode(period);
-      // TIME cells may hold SDMX period ranges; use that frequency when not a single day.
-      return "D".equals(code) ? "A" : code;
-    }
+  /** Frequency of an already-normalized period ({@link #toPeriod}). */
+  static String frequencyOf(Interval period) {
     return SdmxTimePeriods.indicatorCode(period);
   }
 
@@ -48,6 +40,7 @@ final class TimeValues {
       return interval;
     }
     if (raw instanceof Instant instant) {
+      // Date points used as a time axis are treated as calendar-year periods for series ops.
       LocalDate d = instant.atZone(ZoneOffset.UTC).toLocalDate();
       return SdmxTimePeriods.aggregateTo(
           Interval.of(
