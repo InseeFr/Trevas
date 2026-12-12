@@ -155,7 +155,8 @@ public class AssignmentVisitor extends VtlBaseVisitor<Object> {
                 c -> {
                   TerminalNode identifier = c.IDENTIFIER();
                   int i = index.getAndIncrement() + 1;
-                  String name = null != identifier ? identifier.getText() : rulesetName + "_" + i;
+                  // VTL DL: omitted ruleName := progressive order number in the Ruleset.
+                  String name = null != identifier ? identifier.getText() : Integer.toString(i);
 
                   VtlParser.ExprContext antecedentContiditonContext = c.antecedentContiditon;
                   VtlParser.ExprContext consequentConditionContext = c.consequentCondition;
@@ -254,8 +255,8 @@ public class AssignmentVisitor extends VtlBaseVisitor<Object> {
                 r -> {
                   TerminalNode identifier = r.IDENTIFIER();
                   int i = index.getAndIncrement() + 1;
-                  String ruleName =
-                      null != identifier ? identifier.getText() : rulesetName + "_" + i;
+                  // VTL DL: omitted ruleName := progressive order number in the Ruleset.
+                  String ruleName = null != identifier ? identifier.getText() : Integer.toString(i);
 
                   List<String> codeItems = new ArrayList<>();
                   List<HierarchyContributor> contributors = new ArrayList<>();

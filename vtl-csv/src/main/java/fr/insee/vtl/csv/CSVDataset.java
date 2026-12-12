@@ -22,6 +22,10 @@ public class CSVDataset implements Dataset {
 
   private final DataStructure structure;
   private final CsvMapReader csvReader;
+
+  /** CSV header as written in the file (column order may differ from JSON structure order). */
+  private final String[] csvHeader;
+
   private ArrayList<DataPoint> data;
 
   public CSVDataset(DataStructure structure, Reader csv) throws IOException {
@@ -32,16 +36,15 @@ public class CSVDataset implements Dataset {
       throws IOException {
     this.structure = structure;
     this.csvReader = new CsvMapReader(csv, csvPreference);
-    var columns = this.csvReader.getHeader(true);
-    if (!this.structure.keySet().containsAll(List.of(columns))) {
+    this.csvHeader = this.csvReader.getHeader(true);
+    if (!this.structure.keySet().containsAll(List.of(this.csvHeader))) {
       throw new RuntimeException("missing columns in CSV");
     }
   }
 
-  private CellProcessor[] getProcessors() {
+  private CellProcessor[] getProcessors(String[] header) {
     List<CellProcessor> processors = new ArrayList<>();
-    for (String name : this.getColumnNames()) {
-      // Find a valid processor for each type.
+    for (String name : header) {
       processors.add(getProcessor(this.structure.get(name).getType()));
     }
     return processors.toArray(new CellProcessor[] {});
@@ -71,19 +74,14 @@ public class CSVDataset implements Dataset {
     }
   }
 
-  private String[] getNameMapping() {
-    return this.getColumnNames().toArray(new String[] {});
-  }
-
   @Override
   public List<DataPoint> getDataPoints() {
     if (this.data == null) {
       this.data = new ArrayList<>();
       try {
-        var header = getNameMapping();
-        var processors = getProcessors();
+        var processors = getProcessors(this.csvHeader);
         Map<String, Object> datum;
-        while ((datum = this.csvReader.read(header, processors)) != null) {
+        while ((datum = this.csvReader.read(this.csvHeader, processors)) != null) {
           this.data.add(new DataPoint(this.structure, datum));
         }
       } catch (IOException e) {
@@ -91,7 +89,7 @@ public class CSVDataset implements Dataset {
         throw new RuntimeException(e);
       }
     }
-    return data;
+    return this.data;
   }
 
   @Override

@@ -7,6 +7,7 @@ import static fr.insee.vtl.model.Dataset.Role.MEASURE;
 
 import fr.insee.vtl.engine.exceptions.InvalidArgumentException;
 import fr.insee.vtl.engine.exceptions.VtlRuntimeException;
+import fr.insee.vtl.engine.expressions.ComponentExpression;
 import fr.insee.vtl.model.DataPointRule;
 import fr.insee.vtl.model.DataPointRuleset;
 import fr.insee.vtl.model.Dataset;
@@ -229,10 +230,45 @@ public final class ValidationExecutor {
         inverted.getColumnNames().stream().filter(name -> !toDrop.contains(name)).toList();
     DatasetExpression cleaned = engine.executeProject(inverted, toKeep);
 
-    if (output == null || output.equals(ValidationOutput.INVALID.value)) {
-      return filterInvalidAndDropBoolVar(engine, cleaned, pos);
+    List<String> operandIdentifiers =
+        dataset.getIdentifiers().stream()
+            .map(Structured.Component::getName)
+            .filter(name -> !toDrop.contains(name))
+            .toList();
+    List<String> operandMeasures =
+        dataset.getMeasures().stream()
+            .map(Structured.Component::getName)
+            .filter(name -> !toDrop.contains(name))
+            .toList();
+    String outputMode = output == null ? ValidationOutput.INVALID.value : output;
+
+    if (outputMode.equals(ValidationOutput.INVALID.value)) {
+      cleaned = filterInvalidAndDropBoolVar(engine, cleaned, pos);
     }
-    return cleaned;
+    return engine.executeProject(
+        cleaned, dataPointResultColumns(operandIdentifiers, operandMeasures, outputMode));
+  }
+
+  /**
+   * Column order from VTL 2.1 Check datapoint Behaviour: identifiers of op, ruleid, then measures /
+   * bool_var per output mode, then errorcode and errorlevel.
+   */
+  private static List<String> dataPointResultColumns(
+      List<String> operandIdentifiers, List<String> operandMeasures, String outputMode) {
+    List<String> columns = new ArrayList<>(operandIdentifiers);
+    columns.add(RULE_ID);
+    if (ValidationOutput.ALL.value.equals(outputMode)) {
+      columns.add(BOOL_VAR);
+    } else if (ValidationOutput.ALL_MEASURES.value.equals(outputMode)) {
+      columns.addAll(operandMeasures);
+      columns.add(BOOL_VAR);
+    } else {
+      // invalid (default): Measures of op, no bool_var
+      columns.addAll(operandMeasures);
+    }
+    columns.add(ERROR_CODE);
+    columns.add(ERROR_LEVEL);
+    return columns;
   }
 
   public static DatasetExpression executeSimpleCheck(
@@ -270,10 +306,20 @@ public final class ValidationExecutor {
             simpleCheckRoles(),
             Map.of());
 
+    // VTL 2.1 Check Behaviour: identifiers, bool_var, imbalance, errorcode, errorlevel.
+    List<String> resultColumns = new ArrayList<>();
+    dsExpr.getIdentifiers().forEach(c -> resultColumns.add(c.getName()));
+    resultColumns.add(BOOL_VAR);
+    resultColumns.add(IMBALANCE);
+    resultColumns.add(ERROR_CODE);
+    resultColumns.add(ERROR_LEVEL);
+    calculated = engine.executeProject(calculated, resultColumns);
+
     if (output == null || output.equals(ValidationOutput.ALL.value)) {
       return calculated;
     }
-    return filterInvalidAndDropBoolVar(engine, calculated, pos);
+    // invalid: keep bool_var (unlike check_datapoint / check_hierarchy).
+    return filterInvalidKeepingBoolVar(engine, calculated, pos);
   }
 
   public static DatasetExpression executeHierarchicalCheck(
@@ -505,7 +551,8 @@ public final class ValidationExecutor {
                       : errorCodeType.cast(errorCodeExpr.resolve(ctx));
                 });
 
-    Class errorLevelType = errorLevelExpr == null ? String.class : errorLevelExpr.getType();
+    // Spec: integer when errorlevel_vd is not found / errorlevel omitted.
+    Class errorLevelType = errorLevelExpr == null ? Long.class : errorLevelExpr.getType();
     ResolvableExpression errorLevel =
         ResolvableExpression.withType(errorLevelType)
             .withPosition(pos)
@@ -614,11 +661,21 @@ public final class ValidationExecutor {
 
   private static DatasetExpression filterInvalidAndDropBoolVar(
       ProcessingEngine engine, DatasetExpression dataset, Positioned pos) {
-    ResolvableExpression defaultExpression =
-        ResolvableExpression.withType(Boolean.class).withPosition(pos).using(c -> null);
-    DatasetExpression filtered =
-        engine.executeFilter(dataset, defaultExpression, BOOL_VAR + " = false");
-    return dropColumn(engine, filtered, BOOL_VAR);
+    return dropColumn(engine, filterInvalidKeepingBoolVar(engine, dataset, pos), BOOL_VAR);
+  }
+
+  private static DatasetExpression filterInvalidKeepingBoolVar(
+      ProcessingEngine engine, DatasetExpression dataset, Positioned pos) {
+    Structured.Component boolMeasure =
+        dataset.getDataStructure().get(BOOL_VAR) != null
+            ? dataset.getDataStructure().get(BOOL_VAR)
+            : new Structured.Component(BOOL_VAR, Boolean.class, MEASURE);
+    ComponentExpression measureRef = new ComponentExpression(boolMeasure, dataset);
+    ResolvableExpression isFalse =
+        ResolvableExpression.withType(Boolean.class)
+            .withPosition(pos)
+            .using(c -> Boolean.FALSE.equals(measureRef.resolve(c)));
+    return engine.executeFilter(dataset, isFalse, BOOL_VAR + " = false");
   }
 
   private static DatasetExpression dropColumn(
