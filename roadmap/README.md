@@ -131,6 +131,13 @@ Also still L:
 | [#397](https://github.com/InseeFr/Trevas/issues/397) hierarchy (roll-up) | Closed — roll-up landed; TCK zip missing intro ruleset fixed via `TckScriptEnrichment` |
 | [#523](https://github.com/InseeFr/Trevas/issues/523) VTL 2.2 | Grammar regen, visitors, TCK 2.2. Already applied: `sum`/`min`/`max` keep INTEGER ([sdmx-twg/vtl#708](https://github.com/sdmx-twg/vtl/issues/708)); provenance goldens follow that. |
 
+### Tech debt (cleanup)
+
+| Item | Notes |
+| --- | --- |
+| Spark 3 / Spark 4 test clones | Nearly duplicate suites under `vtl-spark` and `vtl-spark4` (engine name + API diffs). Prefer shared fixtures / base classes when touching a leaf, rather than editing both by hand forever. |
+| `CastExpression` string parsers | Repeated empty-string / NumberFormat catch blocks in `castString`; candidate for small helpers once more cast paths land. |
+
 ### XL / research (parked)
 
 | Issue | Notes |
