@@ -6,6 +6,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import fr.insee.vtl.engine.exceptions.FunctionNotFoundException;
 import fr.insee.vtl.engine.samples.DatasetSamples;
 import fr.insee.vtl.model.Dataset;
+import fr.insee.vtl.model.InMemoryDataset;
+import fr.insee.vtl.model.Structured;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import javax.script.ScriptContext;
 import javax.script.ScriptEngine;
@@ -45,17 +49,59 @@ public class ConditionalExprTest {
 
     engine.getContext().setAttribute("ds_1", DatasetSamples.ds1, ScriptContext.ENGINE_SCOPE);
     engine.getContext().setAttribute("ds_2", DatasetSamples.ds2, ScriptContext.ENGINE_SCOPE);
+    // Condition is a Boolean mono-measure (bool_var); then/else keep long1 — names need not match.
     engine.eval(
-        "ds1 := ds_1[keep long1][rename long1 to bool_var]; "
-            + "ds2 := ds_2[keep long1][rename long1 to bool_var]; "
+        "ds1 := ds_1[keep long1]; "
+            + "ds2 := ds_2[keep long1]; "
             + "res := if ds1 > ds2 then ds1 else ds2;");
     var res = engine.getContext().getAttribute("res");
     assertThat(((Dataset) res).getDataAsMap())
         .containsExactlyInAnyOrder(
-            Map.of("id", "Hadrien", "bool_var", 150L),
-            Map.of("id", "Nico", "bool_var", 20L),
-            Map.of("id", "Franck", "bool_var", 100L));
-    assertThat(((Dataset) res).getDataStructure().get("bool_var").getType()).isEqualTo(Long.class);
+            Map.of("id", "Hadrien", "long1", 150L),
+            Map.of("id", "Nico", "long1", 20L),
+            Map.of("id", "Franck", "long1", 100L));
+    assertThat(((Dataset) res).getDataStructure().get("long1").getType()).isEqualTo(Long.class);
+  }
+
+  @Test
+  public void testIfThenElseDisjointBranches() throws ScriptException {
+    // VTL 2.1 Behaviour: true⋈then ∪ false⋈else - keys need not appear in both branches.
+    List<Structured.Component> structure =
+        List.of(
+            new Structured.Component("Id_1", String.class, Dataset.Role.IDENTIFIER),
+            new Structured.Component("Id_2", String.class, Dataset.Role.IDENTIFIER),
+            new Structured.Component("Me_1", Double.class, Dataset.Role.MEASURE));
+    List<Structured.Component> condStructure =
+        List.of(
+            new Structured.Component("Id_1", String.class, Dataset.Role.IDENTIFIER),
+            new Structured.Component("Id_2", String.class, Dataset.Role.IDENTIFIER),
+            new Structured.Component("Me_1", Boolean.class, Dataset.Role.MEASURE));
+    ScriptContext context = engine.getContext();
+    context.setAttribute(
+        "ds_cond",
+        new InMemoryDataset(
+            condStructure,
+            Arrays.asList("A", "F", true),
+            Arrays.asList("A", "M", false),
+            Arrays.asList("B", "F", true),
+            Arrays.asList("B", "M", false)),
+        ScriptContext.ENGINE_SCOPE);
+    context.setAttribute(
+        "ds_then",
+        new InMemoryDataset(structure, Arrays.asList("A", "F", 1.0), Arrays.asList("B", "F", 2.0)),
+        ScriptContext.ENGINE_SCOPE);
+    context.setAttribute(
+        "ds_else",
+        new InMemoryDataset(structure, Arrays.asList("A", "M", 3.0), Arrays.asList("B", "M", 4.0)),
+        ScriptContext.ENGINE_SCOPE);
+    engine.eval("res := if ds_cond then ds_then else ds_else;");
+    var res = (Dataset) context.getAttribute("res");
+    assertThat(res.getDataAsMap())
+        .containsExactlyInAnyOrder(
+            Map.of("Id_1", "A", "Id_2", "F", "Me_1", 1.0),
+            Map.of("Id_1", "B", "Id_2", "F", "Me_1", 2.0),
+            Map.of("Id_1", "A", "Id_2", "M", "Me_1", 3.0),
+            Map.of("Id_1", "B", "Id_2", "M", "Me_1", 4.0));
   }
 
   @Test

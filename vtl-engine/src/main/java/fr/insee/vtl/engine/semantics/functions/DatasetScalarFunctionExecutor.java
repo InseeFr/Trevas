@@ -37,6 +37,19 @@ public final class DatasetScalarFunctionExecutor {
       List<ResolvableExpression> parameters,
       Positioned position)
       throws NoSuchMethodException, VtlScriptException {
+    // Dataset-level if-then-else: true⋈then ∪ false⋈else (VTL 2.1 Behaviour), not a 3-way join.
+    if ("ifThenElse".equals(funcName)
+        && parameters.size() == 3
+        && IfThenElseExecutor.isDatasetLevel(
+            parameters.get(0), parameters.get(1), parameters.get(2))) {
+      return IfThenElseExecutor.execute(
+          engine.getProcessingEngine(),
+          (DatasetExpression) parameters.get(0),
+          parameters.get(1),
+          parameters.get(2),
+          position);
+    }
+
     List<DatasetExpression> multiMeasureOperands =
         parameters.stream()
             .filter(e -> e instanceof DatasetExpression de && !de.isMonoMeasure())
@@ -88,17 +101,23 @@ public final class DatasetScalarFunctionExecutor {
         operandDatasets.add(ds);
       }
     }
+    // if-then-else (VTL 2.1): condition is a Boolean mono-measure dataset; its measure name need
+    // not match then/else. Homonymy applies to thenOperand/elseOperand Measures only.
+    boolean ifThenElse = "ifThenElse".equals(funcName);
     int argIndex = 0;
     for (DatasetExpression ds : operandDatasets) {
       if (Boolean.FALSE.equals(ds.isMonoMeasure())) {
         throw new VtlRuntimeException(
             new InvalidArgumentException("mono-measure dataset expected", ds));
       }
+      boolean conditionOperand = ifThenElse && argIndex == 0;
       String operandAlias = "arg" + argIndex++;
       operandAliases.put(ds, operandAlias);
       var measure = ds.getMeasures().get(0);
       String measureName = measure.getName();
-      measureNames.add(measureName);
+      if (!conditionOperand) {
+        measureNames.add(measureName);
+      }
       ds =
           proc.executeProject(
               ds,
