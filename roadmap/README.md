@@ -101,9 +101,14 @@ None open. Last item:
 
 | Issue | Notes |
 | --- | --- |
-| [#105](https://github.com/InseeFr/Trevas/issues/105) Finish cast | SDMX period codes + ISO intervals + Time (`OffsetDateTime`) casted; coverage tables updated. Edge masks / valuedomain still open if needed |
-| [#432](https://github.com/InseeFr/Trevas/issues/432) calc drops duration / time_period | Spark calc keeps `PeriodDuration`/`Interval` in structure + `vtlType` metadata; lexical String storage |
 | [#89](https://github.com/InseeFr/Trevas/issues/89) Expose execution meta | Partial via `vtl-prov` / SDTH; runtime metrics still open (labelled L) |
+
+### Cast / calc temporal (landed)
+
+| Issue | Notes |
+| --- | --- |
+| [#105](https://github.com/InseeFr/Trevas/issues/105) Finish cast | Date / time / time_period / duration; SDMX codes; masks for date/time; round-trip to string. `cast` to valuedomain → clear unsupported error (no domain registry). |
+| [#432](https://github.com/InseeFr/Trevas/issues/432) calc drops duration / time_period | Spark calc keeps `PeriodDuration`/`Interval` in structure + `vtlType`; covered by `TimeCalcTest` (spark + spark4). |
 
 ### L — temporal operators (was umbrella #316)
 
@@ -146,7 +151,7 @@ Prefer close as **not planned** or **waiting on TCK/spec** rather than leaving f
 ## Suggested near-term order (TCK-friendly)
 
 1. **S** — done (incl. #327)
-2. **M / temporal / cast** — landed on `feature/time-operators` (merged); coverage EN+FR refreshed
+2. **M / temporal / cast** — time operators + `#105`/`#432` cast/calc temporal landed; coverage EN+FR refreshed
 3. **L remaining 2.1** — engine work for VTL 2.1 Spark3 TCK is done for Trevas-owned gaps.
    Full suite: **5** fails / 183 (all fixture or unspecified-PRNG; do not weaken the engine):
 

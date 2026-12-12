@@ -16,3 +16,10 @@ custom_edit_url: null
 | Evaluation of an external routine                  | eval   |                                     :x:                                     |
 | Type conversion (string, integer, number, boolean) | cast   |                             :heavy_check_mark:                              |
 | Type conversion (date, time, time_period, duration) | cast  |                             :heavy_check_mark:                              |
+
+Notes on `cast` (VTL 2.1 / [#105](https://github.com/InseeFr/Trevas/issues/105), [#432](https://github.com/InseeFr/Trevas/issues/432)):
+
+- **date** ↔ string with mask; **time** (`OffsetDateTime`) from ISO or mask; **time_period** (SDMX codes / ISO intervals); **duration** (ISO-8601 / indicator codes `A`/`Q`/…).
+- Round-trip to **string** for duration / time_period / time (optional mask for time).
+- Spark / in-memory **calc** keeps `PeriodDuration` / `Interval` in the data structure (lexical String storage under the hood).
+- **valuedomain** target is not supported yet (clear error; no bound domain registry).
