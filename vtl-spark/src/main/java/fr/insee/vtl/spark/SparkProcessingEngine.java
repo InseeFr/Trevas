@@ -314,8 +314,9 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
   }
 
   /**
-   * Spark SQL reuses some VTL names with different semantics (e.g. {@code datediff} arg order).
-   * Skip those so {@link #executeCalcEvaluated} runs the Trevas natives instead.
+   * Spark SQL reuses some VTL names with different semantics (e.g. {@code datediff} arg order,
+   * {@code log(base, arg)} vs VTL {@code log(num, base)}). Skip those so {@link
+   * #executeCalcEvaluated} runs the Trevas natives instead.
    */
   private static boolean isSparkSqlSafeCalcExpression(String expression) {
     String lower = expression.toLowerCase(java.util.Locale.ROOT);
@@ -332,7 +333,9 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
         && !lower.contains("daytomonth")
         && !lower.contains("yeartoday")
         && !lower.contains("monthtoday")
-        && !lower.contains("fill_time_series");
+        && !lower.contains("fill_time_series")
+        // Spark log(base, expr) != VTL log(num, base) (RM examples: log(1024, 2) = 10).
+        && !lower.matches("(?s).*\\blog\\s*\\(.*");
   }
 
   @Override
