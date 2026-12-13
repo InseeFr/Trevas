@@ -19,11 +19,11 @@ Antlr génère l'API Java lexer/parser/visitor livrée dans le module [`vtl-pars
 
 ### Organisation des sources
 
-| Chemin | Rôle |
-| --- | --- |
-| `vtl-parser/upstream/sdmx-vtl-2.1/` | Copie immuable des `.g4` officiels 2.1 |
-| `vtl-parser/patches/0001-dedup-expr-component.patch` | Unique delta intentionnel Trevas |
-| `vtl-parser/src/main/antlr4/...` | Grammaire patchée consommée par `antlr4-maven-plugin` |
+| Chemin                                               | Rôle                                                  |
+| ---------------------------------------------------- | ----------------------------------------------------- |
+| `vtl-parser/upstream/sdmx-vtl-2.1/`                  | Copie immuable des `.g4` officiels 2.1                |
+| `vtl-parser/patches/0001-dedup-expr-component.patch` | Unique delta intentionnel Trevas                      |
+| `vtl-parser/src/main/antlr4/...`                     | Grammaire patchée consommée par `antlr4-maven-plugin` |
 
 Appliquer / rafraîchir avec `./vtl-parser/scripts/apply-grammar-patch.sh` (détails dans [`vtl-parser/docs/grammar-patch.md`](https://github.com/InseeFr/Trevas/blob/master/vtl-parser/docs/grammar-patch.md)).
 
