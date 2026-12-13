@@ -7,6 +7,7 @@ import org.apache.spark.sql.Column;
 import org.apache.spark.sql.functions;
 import scala.collection.Seq;
 
+/** Spark SQL helpers shared by the Spark processing engine (safe column resolution). */
 public final class SparkUtils {
 
   private SparkUtils() {}

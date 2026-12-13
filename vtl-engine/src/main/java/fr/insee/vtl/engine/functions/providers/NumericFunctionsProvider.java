@@ -9,6 +9,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
+/**
+ * Native numeric scalar functions ({@code ceil}, {@code floor}, {@code round}, {@code random}, …).
+ */
 public final class NumericFunctionsProvider {
 
   public static Long ceil(Number value) {

@@ -1,5 +1,6 @@
 package fr.insee.vtl.model;
 
+/** Shared enums and window specifications for VTL analytic operators. */
 public class Analytics {
 
   public enum Order {

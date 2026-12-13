@@ -4,6 +4,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
+/** Provenance node for one VTL statement (assignment / ruleset use) in a program. */
 public class ProgramStep {
 
   String id;

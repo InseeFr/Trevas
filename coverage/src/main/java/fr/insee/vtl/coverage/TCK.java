@@ -17,6 +17,7 @@ import java.util.*;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
+/** Loads and walks official VTL TCK zip fixtures into a folder / test tree. */
 public class TCK {
   private static final ObjectMapper objectMapper = new ObjectMapper();
 

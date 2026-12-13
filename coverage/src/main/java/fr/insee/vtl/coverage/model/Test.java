@@ -5,6 +5,7 @@ import fr.insee.vtl.model.Dataset;
 import java.util.List;
 import java.util.Map;
 
+/** One TCK leaf: VTL script plus input / expected output datasets. */
 public class Test {
 
   private String script;

@@ -18,6 +18,7 @@ import org.supercsv.prefs.CsvPreference;
 import org.threeten.extra.Interval;
 import org.threeten.extra.PeriodDuration;
 
+/** In-memory {@link fr.insee.vtl.model.Dataset} loaded from a CSV reader and a known structure. */
 public class CSVDataset implements Dataset {
 
   private final DataStructure structure;

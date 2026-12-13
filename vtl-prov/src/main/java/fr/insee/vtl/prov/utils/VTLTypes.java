@@ -4,6 +4,7 @@ import java.time.Instant;
 import org.threeten.extra.Interval;
 import org.threeten.extra.PeriodDuration;
 
+/** Maps Java runtime types to VTL basic scalar type names for provenance export. */
 public class VTLTypes {
 
   /**

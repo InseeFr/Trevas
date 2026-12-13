@@ -4,6 +4,7 @@ import fr.insee.vtl.prov.utils.ProvenanceUtils;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
+/** Provenance node representing one dataset (dataframe) instance. */
 public class DataframeInstance {
   String id;
   String label;

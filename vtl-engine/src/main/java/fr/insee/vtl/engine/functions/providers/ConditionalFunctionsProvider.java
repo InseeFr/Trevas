@@ -5,6 +5,7 @@ import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
 
+/** Native conditional scalar operators ({@code if}, {@code nvl}, …). */
 public final class ConditionalFunctionsProvider {
 
   public static Long ifThenElse(Boolean condition, Long thenExpr, Long elseExpr) {

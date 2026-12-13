@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import org.supercsv.prefs.CsvPreference;
 
+/** Loads TCK JSON structure descriptors and CSV datasets used by coverage runs. */
 public class JSONStructureLoader {
 
   public static Map<String, List<Structured.Component>> loadStructures(File jsonFile)

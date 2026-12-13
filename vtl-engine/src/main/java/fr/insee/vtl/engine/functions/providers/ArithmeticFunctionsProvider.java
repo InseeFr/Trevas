@@ -6,6 +6,7 @@ import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
 
+/** Native arithmetic scalar operators ({@code +}, {@code -}, {@code *}, {@code /}, {@code mod}). */
 public final class ArithmeticFunctionsProvider {
 
   public static Long addition(Long valueA, Long valueB) {

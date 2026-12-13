@@ -2,6 +2,7 @@ package fr.insee.vtl.coverage.model;
 
 import java.util.List;
 
+/** Node in the TCK fixture tree (nested folders and optional leaf {@link Test}). */
 public class Folder {
 
   private String name;

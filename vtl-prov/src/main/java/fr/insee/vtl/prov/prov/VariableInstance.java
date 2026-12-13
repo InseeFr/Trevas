@@ -5,6 +5,7 @@ import fr.insee.vtl.prov.utils.ProvenanceUtils;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
+/** Provenance node representing one VTL variable instance in a program step. */
 public class VariableInstance {
   String id;
   String label;

@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+/** Native comparison functions ({@code between}, {@code match_characters}, …). */
 public final class ComparisonFunctionsProvider {
 
   public static Boolean between(Number operand, Number from, Number to) {

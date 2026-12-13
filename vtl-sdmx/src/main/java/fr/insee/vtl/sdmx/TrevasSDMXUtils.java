@@ -25,6 +25,10 @@ import java.util.stream.Collector;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+/**
+ * Helpers to parse SDMX-ML 3.0 structures and map them to Trevas {@link
+ * fr.insee.vtl.model.Structured.DataStructure}.
+ */
 public class TrevasSDMXUtils {
 
   /** Fixture / registry payloads use SDMX-ML 3.0 ({@code schemas/v3_0}). */

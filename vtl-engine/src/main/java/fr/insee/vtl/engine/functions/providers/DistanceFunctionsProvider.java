@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import org.apache.commons.text.similarity.LevenshteinDistance;
 
+/** Native distance / similarity scalar functions ({@code levenshtein}). */
 public final class DistanceFunctionsProvider {
 
   public static Long levenshtein(String stringA, String stringB) {

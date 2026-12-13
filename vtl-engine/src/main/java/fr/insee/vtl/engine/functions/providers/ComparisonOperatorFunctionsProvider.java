@@ -6,6 +6,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
+/** Native comparison operators ({@code =}, {@code <>}, {@code <}, {@code >}, …). */
 public final class ComparisonOperatorFunctionsProvider {
 
   private static Integer compare(Object left, Object right) throws Exception {

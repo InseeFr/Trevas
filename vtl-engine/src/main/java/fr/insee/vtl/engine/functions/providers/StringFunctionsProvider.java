@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 import org.apache.commons.lang3.StringUtils;
 
+/** Native string scalar operators. */
 public final class StringFunctionsProvider {
 
   private static final Pattern LTRIM = Pattern.compile("^\\s+");

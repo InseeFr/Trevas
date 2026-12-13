@@ -17,6 +17,10 @@ import javax.script.ScriptContext;
 import javax.script.ScriptEngine;
 import javax.script.ScriptException;
 
+/**
+ * Runs VTL transformation schemes found in SDMX beans against a {@link javax.script.ScriptEngine}
+ * and input datasets.
+ */
 public class SDMXVTLWorkflow {
 
   final ScriptEngine engine;

@@ -14,6 +14,7 @@ import java.util.Map;
 import org.threeten.extra.Interval;
 import org.threeten.extra.PeriodDuration;
 
+/** Resolvable expression implementing VTL {@code cast} between scalar types. */
 public class CastExpression extends ResolvableExpression {
 
   private final Class<?> target;

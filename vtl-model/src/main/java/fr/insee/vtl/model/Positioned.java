@@ -3,6 +3,7 @@ package fr.insee.vtl.model;
 import java.io.Serializable;
 import java.util.Comparator;
 
+/** Marker for VTL model elements that carry a source {@link Positioned.Position}. */
 public interface Positioned {
 
   Position getPosition();
