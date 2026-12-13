@@ -35,15 +35,16 @@
 		"@docusaurus/plugin-sitemap": "3.10.2",
 		"@docusaurus/preset-classic": "3.10.2",
 		"@docusaurus/theme-search-algolia": "3.10.2",
-		"@making-sense/antlr-editor": "2.9.5",
-		"@making-sense/vtl-2-0-antlr-tools-ts": "^2.0.2",
+		"@making-sense/antlr-editor": "^2.10.2",
+		"@making-sense/vtl-2-1-antlr-tools-ts": "^1.1.0",
+		"@making-sense/vtl-2-1-monaco-tools-ts": "^1.1.1",
 		"@mdx-js/react": "^3.1.1",
 		"@monaco-editor/react": "^4.7.0",
 		"antlr4ts": "^0.5.0-alpha.4",
 		"clsx": "^2.1.1",
 		"docusaurus-lunr-search": "^3.6.0",
 		"docusaurus-plugin-sass": "^0.2.7",
-		"monaco-editor": "0.53.0",
+		"monaco-editor": "0.58.0",
 		"prism-react-renderer": "^2.4.1",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",
@@ -61,7 +62,7 @@
 		"@typescript-eslint/eslint-plugin": "^8.75.0",
 		"@typescript-eslint/parser": "^8.75.0",
 		"docusaurus-node-polyfills": "^1.0.0",
-		"eslint": "^10.16.0",
+		"eslint": "^10.17.0",
 		"eslint-config-prettier": "^10.2.0",
 		"eslint-plugin-import": "^2.32.0",
 		"eslint-plugin-prettier": "^5.5.7",
@@ -83,6 +84,6 @@
 		]
 	},
 	"resolutions": {
-		"monaco-editor": "0.53.0"
+		"monaco-editor": "0.58.0"
 	}
 }

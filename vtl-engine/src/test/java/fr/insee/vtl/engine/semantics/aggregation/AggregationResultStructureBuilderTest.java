@@ -37,7 +37,7 @@ class AggregationResultStructureBuilderTest {
                         .using(c -> Long.class.cast(c.get("me_1"))))),
             AggregationViralPropagation.INVOCATION_GROUPED);
 
-    assertThat(result.get("me_1").getType()).isEqualTo(Double.class);
+    assertThat(result.get("me_1").getType()).isEqualTo(Long.class);
     assertThat(result.get("me_1").getRole()).isEqualTo(Dataset.Role.MEASURE);
   }
 

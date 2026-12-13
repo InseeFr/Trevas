@@ -6,6 +6,7 @@ import fr.insee.vtl.engine.exceptions.VtlRuntimeException;
 import fr.insee.vtl.model.Positioned;
 import fr.insee.vtl.model.ResolvableExpression;
 import fr.insee.vtl.model.exceptions.VtlScriptException;
+import fr.insee.vtl.model.time.SdmxTimePeriods;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -13,39 +14,99 @@ import java.util.Map;
 import org.threeten.extra.Interval;
 import org.threeten.extra.PeriodDuration;
 
+/** Resolvable expression implementing VTL {@code cast} between scalar types. */
 public class CastExpression extends ResolvableExpression {
 
   private final Class<?> target;
   private final ResolvableExpression expr;
-
-  private final String isNotSupported = " is not supported";
 
   public CastExpression(
       Positioned position, ResolvableExpression expr, String mask, Class<?> target)
       throws VtlScriptException {
     super(position);
     this.target = target;
-    var source = expr.getType();
+    Class<?> source = expr.getType();
     if (source.equals(target)) {
       this.expr = expr;
+    } else if (String.class.equals(source)) {
+      this.expr = castString(expr, mask);
+    } else if (Boolean.class.equals(source)) {
+      this.expr = castBoolean(expr);
+    } else if (Long.class.equals(source)) {
+      this.expr = castLong(expr);
+    } else if (Double.class.equals(source)) {
+      this.expr = castDouble(expr);
+    } else if (Instant.class.equals(source)) {
+      if (mask == null || mask.isEmpty()) {
+        throw new InvalidArgumentException("cannot cast date: no mask specified", position);
+      }
+      this.expr = castInstant(expr, mask);
+    } else if (PeriodDuration.class.equals(source)) {
+      this.expr = castPeriodDuration(expr);
+    } else if (Interval.class.equals(source)) {
+      this.expr = castInterval(expr);
+    } else if (OffsetDateTime.class.equals(source)) {
+      this.expr = castOffsetDateTime(expr, mask);
     } else {
-      if (String.class.equals(source)) {
-        this.expr = castString(expr, mask);
-      } else if (Boolean.class.equals(source)) {
-        this.expr = castBoolean(expr);
-      } else if (Long.class.equals(source)) {
-        this.expr = castLong(expr);
-      } else if (Double.class.equals(source)) {
-        this.expr = castDouble(expr);
-      } else if (Instant.class.equals(source)) {
-        if (mask == null || mask.isEmpty()) {
-          throw new InvalidArgumentException("cannot cast date: no mask specified", position);
-        }
-        this.expr = castInstant(expr, mask);
-      } else
-        throw new VtlScriptException(
-            "cast unsupported on expression of type: " + expr.getType(), position);
+      throw new VtlScriptException(
+          "cast unsupported on expression of type: " + source.getSimpleName(), position);
     }
+  }
+
+  private VtlRuntimeException unsupportedCast(String fromType) {
+    return new VtlRuntimeException(
+        new CastException("Cast " + fromType + " to " + getType() + " is not supported", this));
+  }
+
+  private ResolvableExpression castPeriodDuration(ResolvableExpression expr) {
+    if (!String.class.equals(getType())) {
+      throw unsupportedCast("duration");
+    }
+    return ResolvableExpression.withType(String.class)
+        .withPosition(expr)
+        .using(
+            context -> {
+              PeriodDuration value = (PeriodDuration) expr.resolve(context);
+              return value == null ? null : value.toString();
+            });
+  }
+
+  private ResolvableExpression castInterval(ResolvableExpression expr) {
+    if (!String.class.equals(getType())) {
+      throw unsupportedCast("time_period");
+    }
+    return ResolvableExpression.withType(String.class)
+        .withPosition(expr)
+        .using(
+            context -> {
+              Interval value = (Interval) expr.resolve(context);
+              // SDMX-aligned periods become compact codes (2020Q2); else ISO interval text.
+              return value == null ? null : SdmxTimePeriods.formatCode(value);
+            });
+  }
+
+  private ResolvableExpression castOffsetDateTime(ResolvableExpression expr, String mask) {
+    if (!String.class.equals(getType())) {
+      throw unsupportedCast("time");
+    }
+    return ResolvableExpression.withType(String.class)
+        .withPosition(expr)
+        .using(
+            context -> {
+              OffsetDateTime value = (OffsetDateTime) expr.resolve(context);
+              if (value == null) {
+                return null;
+              }
+              if (mask == null || mask.isEmpty()) {
+                return value.toString();
+              }
+              try {
+                return DateTimeFormatter.ofPattern(mask).format(value);
+              } catch (Exception e) {
+                throw new VtlRuntimeException(
+                    new CastException("Failed to cast time to string", e, CastExpression.this));
+              }
+            });
   }
 
   public ResolvableExpression castBoolean(ResolvableExpression expr) {
@@ -78,8 +139,7 @@ public class CastExpression extends ResolvableExpression {
                 return exprValue ? 1D : 0D;
               });
     }
-    throw new VtlRuntimeException(
-        new CastException("Cast Boolean to " + outputClass + isNotSupported, this));
+    throw unsupportedCast("Boolean");
   }
 
   private ResolvableExpression castDouble(ResolvableExpression expr) {
@@ -119,8 +179,7 @@ public class CastExpression extends ResolvableExpression {
                 if (exprValue == null) return null;
                 return !exprValue.equals(0D);
               });
-    throw new VtlRuntimeException(
-        new CastException("Cast Double to " + outputClass + isNotSupported, this));
+    throw unsupportedCast("Double");
   }
 
   private ResolvableExpression castInstant(ResolvableExpression expr, String mask) {
@@ -146,8 +205,7 @@ public class CastExpression extends ResolvableExpression {
                       new CastException("Failed to cast date to string", e, CastExpression.this));
                 }
               });
-    throw new VtlRuntimeException(
-        new CastException("Cast Date to " + outputClass + isNotSupported, this));
+    throw unsupportedCast("Date");
   }
 
   private ResolvableExpression castLong(ResolvableExpression expr) {
@@ -179,8 +237,7 @@ public class CastExpression extends ResolvableExpression {
                 if (exprValue == null) return null;
                 return !exprValue.equals(0L);
               });
-    throw new VtlRuntimeException(
-        new CastException("Cast Long to " + outputClass + isNotSupported, this));
+    throw unsupportedCast("Long");
   }
 
   private ResolvableExpression castString(ResolvableExpression expr, String mask) {
@@ -299,7 +356,10 @@ public class CastExpression extends ResolvableExpression {
               context -> {
                 try {
                   String value = (String) expr.tryCast(String.class).resolve(context);
-                  return PeriodDuration.parse(value).normalizedYears().normalizedStandardDays();
+                  if (value == null) {
+                    return null;
+                  }
+                  return SdmxTimePeriods.parseDuration(value);
                 } catch (Exception e) {
                   throw new VtlRuntimeException(
                       new CastException(
@@ -313,17 +373,63 @@ public class CastExpression extends ResolvableExpression {
               context -> {
                 try {
                   String value = (String) expr.tryCast(String.class).resolve(context);
-                  return Interval.parse(value);
+                  if (value == null) {
+                    return null;
+                  }
+                  return SdmxTimePeriods.parse(value, mask);
                 } catch (Exception e) {
                   throw new VtlRuntimeException(
                       new CastException(
-                          "Failed to cast string to interval", e, CastExpression.this));
+                          "Failed to cast string to time_period", e, CastExpression.this));
+                }
+              });
+    } else if (outputClass.equals(OffsetDateTime.class)) {
+      return ResolvableExpression.withType(OffsetDateTime.class)
+          .withPosition(expr)
+          .using(
+              context -> {
+                try {
+                  String value = (String) expr.tryCast(String.class).resolve(context);
+                  if (value == null) {
+                    return null;
+                  }
+                  return parseOffsetDateTime(value, mask);
+                } catch (Exception e) {
+                  throw new VtlRuntimeException(
+                      new CastException("Failed to cast string to time", e, CastExpression.this));
                 }
               });
     } else {
-      throw new VtlRuntimeException(
-          new CastException("Cast String to " + outputClass + isNotSupported, this));
+      throw unsupportedCast("String");
     }
+  }
+
+  private static OffsetDateTime parseOffsetDateTime(String value, String mask) {
+    if (mask != null && !mask.isEmpty()) {
+      DateTimeFormatter formatter = DateTimeFormatter.ofPattern(mask).withZone(ZoneOffset.UTC);
+      try {
+        return LocalDateTime.parse(value, formatter).atOffset(ZoneOffset.UTC);
+      } catch (DateTimeParseException ignored) {
+        // fall through to date-only mask
+      }
+      try {
+        return LocalDate.parse(value, formatter).atStartOfDay().atOffset(ZoneOffset.UTC);
+      } catch (DateTimeParseException e) {
+        throw new IllegalArgumentException(
+            "Failed to cast string \"" + value + "\" to time with mask \"" + mask + "\"", e);
+      }
+    }
+    try {
+      return OffsetDateTime.parse(value);
+    } catch (RuntimeException ignored) {
+      // fall through
+    }
+    try {
+      return Instant.parse(value).atOffset(ZoneOffset.UTC);
+    } catch (RuntimeException ignored) {
+      // fall through
+    }
+    return LocalDate.parse(value).atStartOfDay().atOffset(ZoneOffset.UTC);
   }
 
   @Override

@@ -9,6 +9,7 @@ import fr.insee.vtl.model.Dataset;
 import fr.insee.vtl.model.InMemoryDataset;
 import fr.insee.vtl.model.Structured;
 import fr.insee.vtl.model.exceptions.VtlScriptException;
+import fr.insee.vtl.model.time.SdmxTimePeriods;
 import java.time.*;
 import java.time.temporal.Temporal;
 import java.util.*;
@@ -173,6 +174,14 @@ class TemporalFunctionsTest {
     Object tt = engine.get("tt");
     assertThat(tt).isInstanceOf(Interval.class);
     assertThat(((Interval) tt)).isEqualTo(Interval.parse("2020-01-01T00:00:00Z/P1Y"));
+
+    engine.put("di", Instant.parse("2010-01-01T00:00:00Z"));
+    engine.eval("di2 := timeshift(di, 2);");
+    assertThat(engine.get("di2")).isEqualTo(Instant.parse("2010-01-03T00:00:00Z"));
+
+    engine.put("odt", OffsetDateTime.parse("2010-01-01T00:00:00Z"));
+    engine.eval("odt2 := timeshift(odt, -1);");
+    assertThat(engine.get("odt2")).isEqualTo(OffsetDateTime.parse("2009-12-31T00:00:00Z"));
   }
 
   @Test
@@ -307,22 +316,17 @@ class TemporalFunctionsTest {
 
     engine.put("ds1", ds1);
 
-    // TODO: Use the time_agg syntax.
-    // engine.eval("res := ds1[aggr test := sum(me1) group all time_agg(\"A\",_,me1)];");
-
-    // Test with own function.
-    engine.eval(
-        "res := ds1[aggr test := sum(me1) group all truncate_time(t, \"year\", \"Europe/Oslo\")];");
+    // Official GROUP ALL time_agg("A"): convert the sole time identifier in place, keep all ids.
+    engine.eval("res := ds1[aggr test := sum(me1) group all time_agg(\"A\")];");
     var actual = (Dataset) engine.get("res");
     assertThat(actual.getDataAsMap())
-        .containsExactly(
-            Map.of(
-                "time", Interval.parse("2009-12-31T23:00:00Z/2011-01-01T04:49:12Z"), "test", 70.0),
-            Map.of(
-                "time", Interval.parse("2012-12-31T23:00:00Z/2014-01-01T04:49:12Z"), "test", 50.0),
-            Map.of(
-                "time", Interval.parse("2010-12-31T23:00:00Z/2012-01-01T04:49:12Z"), "test", 30.0),
-            Map.of(
-                "time", Interval.parse("2011-12-31T23:00:00Z/2012-12-31T04:49:12Z"), "test", 30.0));
+        .containsExactlyInAnyOrder(
+            Map.of("id", "A", "t", SdmxTimePeriods.parse("2010"), "test", 20L),
+            Map.of("id", "A", "t", SdmxTimePeriods.parse("2011"), "test", 20L),
+            Map.of("id", "A", "t", SdmxTimePeriods.parse("2012"), "test", 20L),
+            Map.of("id", "B", "t", SdmxTimePeriods.parse("2010"), "test", 50L),
+            Map.of("id", "B", "t", SdmxTimePeriods.parse("2013"), "test", 50L),
+            Map.of("id", "C", "t", SdmxTimePeriods.parse("2011"), "test", 10L),
+            Map.of("id", "C", "t", SdmxTimePeriods.parse("2012"), "test", 10L));
   }
 }

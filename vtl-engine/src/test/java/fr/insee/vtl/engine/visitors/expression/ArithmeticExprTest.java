@@ -64,14 +64,15 @@ public class ArithmeticExprTest {
 
     context.setAttribute("ds1", DatasetSamples.ds1, ScriptContext.ENGINE_SCOPE);
     context.setAttribute("ds2", DatasetSamples.ds2, ScriptContext.ENGINE_SCOPE);
+    // round without digits returns INTEGER (Long) per VTL 2.1 / NumericOperators.
     Object res = engine.eval("res := round(ds1[keep long1, double1] * ds2[keep long1, double1]);");
     assertThat(((Dataset) res).getDataAsMap())
         .containsExactlyInAnyOrder(
-            Map.of("id", "Hadrien", "long1", 1500.0, "double1", 1.0),
-            Map.of("id", "Nico", "long1", 400.0, "double1", 27.0),
-            Map.of("id", "Franck", "long1", 10000.0, "double1", -1.0));
-    //        assertThat(((Dataset)
-    // res).getDataStructure().get("long2").getType()).isEqualTo(Long.class);
+            Map.of("id", "Hadrien", "long1", 1500L, "double1", 1L),
+            Map.of("id", "Nico", "long1", 400L, "double1", 27L),
+            Map.of("id", "Franck", "long1", 10000L, "double1", -1L));
+    assertThat(((Dataset) res).getDataStructure().get("long1").getType()).isEqualTo(Long.class);
+    assertThat(((Dataset) res).getDataStructure().get("double1").getType()).isEqualTo(Long.class);
 
     engine.eval("div1 := 6 / 3;");
     assertThat(context.getAttribute("div1")).isEqualTo(2.0);
@@ -82,13 +83,21 @@ public class ArithmeticExprTest {
     engine.eval("div4 := 3.0 / 1.5;");
     assertThat(context.getAttribute("div4")).isEqualTo(2.0);
 
+    // BdI / #337: division by zero and 0/0 yield null (not Infinity / NaN).
+    engine.eval("div_by_zero := 1 / 0;");
+    assertThat(context.getAttribute("div_by_zero")).isNull();
+    engine.eval("div_zero_zero := 0 / 0;");
+    assertThat(context.getAttribute("div_zero_zero")).isNull();
+    engine.eval("div_by_zero_d := 1.0 / 0.0;");
+    assertThat(context.getAttribute("div_by_zero_d")).isNull();
+
     res = engine.eval("res2 := round(ds1[keep long1, double1] / ds2[keep long1, double1]);");
     assertThat(((Dataset) res).getDataAsMap())
         .containsExactlyInAnyOrder(
-            Map.of("id", "Hadrien", "long1", 0.0, "double1", 1.0),
-            Map.of("id", "Nico", "long1", 1.0, "double1", 6.0),
-            Map.of("id", "Franck", "long1", 1.0, "double1", -1.0));
-    assertThat(((Dataset) res).getDataStructure().get("long1").getType()).isEqualTo(Double.class);
+            Map.of("id", "Hadrien", "long1", 0L, "double1", 1L),
+            Map.of("id", "Nico", "long1", 1L, "double1", 6L),
+            Map.of("id", "Franck", "long1", 1L, "double1", -1L));
+    assertThat(((Dataset) res).getDataStructure().get("long1").getType()).isEqualTo(Long.class);
   }
 
   @Test

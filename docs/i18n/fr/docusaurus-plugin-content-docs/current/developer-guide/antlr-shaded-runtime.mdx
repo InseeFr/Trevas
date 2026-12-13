@@ -12,7 +12,7 @@ Pour éviter cette collision, Trevas scinde la construction du parseur en deux m
 
 1. **`vtl-antlr`** — shade et relocalise le runtime ANTLR 4 dans des paquets Trevas.
 2. **`vtl-parser`** — génère les classes de grammaire VTL et réécrit leurs imports pour utiliser le runtime empaqueté.
-3. **Tous les autres modules** (`vtl-model`, `vtl-engine`, intégrations Spark, …) — dépendent de `vtl-parser` (et donc de `vtl-antlr` de façon transitive) et peuvent être construits une fois la pile parseur installée.
+3. **Modules aval** — une fois la pile parseur installée : `vtl-engine` dépend de `vtl-parser` (+ `vtl-model`) ; `vtl-spark` / `vtl-spark4` dépendent de `vtl-model` uniquement en compile (`vtl-engine` en scope `test`). `vtl-model` ne dépend **pas** du parseur.
 
 ## Pourquoi empaqueter le runtime ANTLR ?
 
@@ -51,23 +51,23 @@ Le shading s’exécute en phase **`compile`** (ce module n’a pas de sources J
 2. **Réécriture des imports** (`maven-antrun-plugin`, `process-sources`) : chaque référence `org.antlr.v4` dans les sources générées est remplacée par `fr.insee.vtl.antlr`.
 3. **Compilation** et packaging du module parseur.
 
-`vtl-engine` et les autres modules n’ont besoin que d’une dépendance normale sur `vtl-parser` ; ils n’exécutent pas eux-mêmes le shade.
+`vtl-engine` a besoin d’une dépendance normale sur `vtl-parser` ; il n’exécute pas le shade lui-même. Les modules PE Spark consomment les contrats `vtl-model`, pas le parseur.
 
 ## Enchaînement de compilation
 
 L’ordre du réacteur Maven dans le POM parent est volontaire :
 
 ```text
-vtl-antlr  →  vtl-parser  →  vtl-model, vtl-engine, vtl-spark, …
+vtl-antlr → vtl-parser → vtl-model → vtl-engine → vtl-spark / …
 ```
 
 ```mermaid
 flowchart LR
-  A[vtl-antlr<br/>shade + install] --> B[vtl-parser<br/>génération + compile]
-  B --> C[vtl-model]
+  A["vtl-antlr<br/>shade + install"] --> B["vtl-parser<br/>génération + compile"]
   B --> D[vtl-engine]
-  D --> E[vtl-spark / vtl-spark4]
-  D --> F[autres modules]
+  C[vtl-model] --> D
+  C --> E["vtl-spark / vtl-spark4"]
+  D -.->|"scope test seulement"| E
 ```
 
 ### Réacteur complet (build local typique)

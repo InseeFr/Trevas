@@ -4,6 +4,7 @@ import static fr.insee.vtl.model.Structured.Component;
 import static fr.insee.vtl.model.Structured.DataStructure;
 import static java.util.stream.Collectors.toList;
 
+import fr.insee.vtl.engine.processors.analytic.InMemoryAnalyticEngine;
 import fr.insee.vtl.engine.semantics.join.InMemoryJoinExecutor;
 import fr.insee.vtl.engine.utils.KeyExtractor;
 import fr.insee.vtl.engine.utils.MapCollector;
@@ -204,6 +205,128 @@ public class InMemoryProcessingEngine implements ProcessingEngine {
   }
 
   @Override
+  public DatasetExpression executeIntersect(
+      List<DatasetExpression> datasets, List<String> idColumns) {
+    return new DatasetExpression(datasets.get(0)) {
+      @Override
+      public Dataset resolve(Map<String, Object> context) {
+        List<Set<List<Object>>> otherKeys = new java.util.ArrayList<>();
+        for (int i = 1; i < datasets.size(); i++) {
+          Set<List<Object>> keys = new LinkedHashSet<>();
+          for (DataPoint point : datasets.get(i).resolve(context).getDataPoints()) {
+            keys.add(idColumns.stream().map(point::get).collect(toList()));
+          }
+          otherKeys.add(keys);
+        }
+        List<DataPoint> result = new java.util.ArrayList<>();
+        Set<List<Object>> emitted = new LinkedHashSet<>();
+        for (DataPoint point : datasets.get(0).resolve(context).getDataPoints()) {
+          List<Object> key = idColumns.stream().map(point::get).collect(toList());
+          if (emitted.contains(key)) {
+            continue;
+          }
+          boolean inAll = true;
+          for (Set<List<Object>> keys : otherKeys) {
+            if (!keys.contains(key)) {
+              inAll = false;
+              break;
+            }
+          }
+          if (inAll) {
+            emitted.add(key);
+            result.add(point);
+          }
+        }
+        return InMemoryDataset.ofDataPoints(result, getDataStructure());
+      }
+
+      @Override
+      public DataStructure getDataStructure() {
+        return datasets.get(0).getDataStructure();
+      }
+    };
+  }
+
+  @Override
+  public DatasetExpression executeSetDiff(
+      DatasetExpression left, DatasetExpression right, List<String> idColumns) {
+    return new DatasetExpression(left) {
+      @Override
+      public Dataset resolve(Map<String, Object> context) {
+        Set<List<Object>> rightKeys = new LinkedHashSet<>();
+        for (DataPoint point : right.resolve(context).getDataPoints()) {
+          rightKeys.add(idColumns.stream().map(point::get).collect(toList()));
+        }
+        List<DataPoint> result = new java.util.ArrayList<>();
+        Set<List<Object>> emitted = new LinkedHashSet<>();
+        for (DataPoint point : left.resolve(context).getDataPoints()) {
+          List<Object> key = idColumns.stream().map(point::get).collect(toList());
+          if (rightKeys.contains(key) || !emitted.add(key)) {
+            continue;
+          }
+          result.add(point);
+        }
+        return InMemoryDataset.ofDataPoints(result, getDataStructure());
+      }
+
+      @Override
+      public DataStructure getDataStructure() {
+        return left.getDataStructure();
+      }
+    };
+  }
+
+  @Override
+  public DatasetExpression executeExistsIn(
+      DatasetExpression left,
+      DatasetExpression right,
+      List<String> commonIdColumns,
+      String retain) {
+    DataStructure outputStructure = existsInStructure(left.getDataStructure());
+    String retainMode = retain == null ? "all" : retain;
+    return new DatasetExpression(left) {
+      @Override
+      public Dataset resolve(Map<String, Object> context) {
+        Set<List<Object>> rightKeys = new LinkedHashSet<>();
+        for (DataPoint point : right.resolve(context).getDataPoints()) {
+          rightKeys.add(commonIdColumns.stream().map(point::get).collect(toList()));
+        }
+        List<DataPoint> result = new java.util.ArrayList<>();
+        for (DataPoint point : left.resolve(context).getDataPoints()) {
+          List<Object> key = commonIdColumns.stream().map(point::get).collect(toList());
+          boolean exists = rightKeys.contains(key);
+          if ("true".equals(retainMode) && !exists) {
+            continue;
+          }
+          if ("false".equals(retainMode) && exists) {
+            continue;
+          }
+          DataPoint out = new DataPoint(outputStructure);
+          for (Component component : left.getIdentifiers()) {
+            out.set(component.getName(), point.get(component.getName()));
+          }
+          out.set(fr.insee.vtl.model.DefaultMeasureNames.BOOL_VAR, exists);
+          result.add(out);
+        }
+        return InMemoryDataset.ofDataPoints(result, outputStructure);
+      }
+
+      @Override
+      public DataStructure getDataStructure() {
+        return outputStructure;
+      }
+    };
+  }
+
+  private static DataStructure existsInStructure(DataStructure left) {
+    List<Component> components = new java.util.ArrayList<>(left.getIdentifiers());
+    components.add(
+        new Component(
+            fr.insee.vtl.model.DefaultMeasureNames.BOOL_VAR, Boolean.class, Dataset.Role.MEASURE));
+    return new DataStructure(components);
+  }
+
+  @Override
   public DatasetExpression executeAggr(
       DatasetExpression expression,
       List<String> groupBy,
@@ -264,7 +387,26 @@ public class InMemoryProcessingEngine implements ProcessingEngine {
       List<String> partitionBy,
       Map<String, Analytics.Order> orderBy,
       Analytics.WindowSpec window) {
-    throw new UnsupportedOperationException();
+    Class<?> targetType = analyticResultType(function, dataset, columnName);
+    DataStructure structure = analyticStructure(dataset, targetColumnName, targetType);
+    return new DatasetExpression(dataset) {
+      @Override
+      public Dataset resolve(Map<String, Object> context) {
+        return InMemoryAnalyticEngine.simple(
+            dataset.resolve(context),
+            targetColumnName,
+            function,
+            columnName,
+            partitionBy,
+            orderBy,
+            window);
+      }
+
+      @Override
+      public DataStructure getDataStructure() {
+        return structure;
+      }
+    };
   }
 
   @Override
@@ -276,7 +418,26 @@ public class InMemoryProcessingEngine implements ProcessingEngine {
       int offset,
       List<String> partitionBy,
       Map<String, Analytics.Order> orderBy) {
-    throw new UnsupportedOperationException();
+    Class<?> targetType = dataset.getDataStructure().get(columnName).getType();
+    DataStructure structure = analyticStructure(dataset, targetColumnName, targetType);
+    return new DatasetExpression(dataset) {
+      @Override
+      public Dataset resolve(Map<String, Object> context) {
+        return InMemoryAnalyticEngine.leadOrLag(
+            dataset.resolve(context),
+            targetColumnName,
+            function,
+            columnName,
+            offset,
+            partitionBy,
+            orderBy);
+      }
+
+      @Override
+      public DataStructure getDataStructure() {
+        return structure;
+      }
+    };
   }
 
   @Override
@@ -286,7 +447,22 @@ public class InMemoryProcessingEngine implements ProcessingEngine {
       Analytics.Function function,
       String columnName,
       List<String> partitionBy) {
-    throw new UnsupportedOperationException();
+    if (function != Analytics.Function.RATIO_TO_REPORT) {
+      throw new UnsupportedOperationException("unsupported analytic function " + function);
+    }
+    DataStructure structure = analyticStructure(dataset, targetColumnName, Double.class);
+    return new DatasetExpression(dataset) {
+      @Override
+      public Dataset resolve(Map<String, Object> context) {
+        return InMemoryAnalyticEngine.ratioToReport(
+            dataset.resolve(context), targetColumnName, columnName, partitionBy);
+      }
+
+      @Override
+      public DataStructure getDataStructure() {
+        return structure;
+      }
+    };
   }
 
   @Override
@@ -296,7 +472,44 @@ public class InMemoryProcessingEngine implements ProcessingEngine {
       Analytics.Function function,
       List<String> partitionBy,
       Map<String, Analytics.Order> orderBy) {
-    throw new UnsupportedOperationException();
+    if (function != Analytics.Function.RANK) {
+      throw new UnsupportedOperationException("unsupported analytic function " + function);
+    }
+    DataStructure structure = analyticStructure(dataset, targetColumnName, Long.class);
+    return new DatasetExpression(dataset) {
+      @Override
+      public Dataset resolve(Map<String, Object> context) {
+        return InMemoryAnalyticEngine.rank(
+            dataset.resolve(context), targetColumnName, partitionBy, orderBy);
+      }
+
+      @Override
+      public DataStructure getDataStructure() {
+        return structure;
+      }
+    };
+  }
+
+  private static Class<?> analyticResultType(
+      Analytics.Function function, DatasetExpression dataset, String columnName) {
+    Class<?> sourceType = dataset.getDataStructure().get(columnName).getType();
+    return switch (function) {
+      case COUNT, RANK -> Long.class;
+      case AVG, MEDIAN, STDDEV_POP, STDDEV_SAMP, VAR_POP, VAR_SAMP, RATIO_TO_REPORT -> Double.class;
+      case SUM ->
+          sourceType == Long.class || sourceType == Integer.class ? Long.class : Double.class;
+      default -> sourceType;
+    };
+  }
+
+  private static DataStructure analyticStructure(
+      DatasetExpression dataset, String targetColumnName, Class<?> targetType) {
+    var structure = new DataStructure(dataset.getDataStructure());
+    structure.put(
+        targetColumnName,
+        new Dataset.Component(targetColumnName, targetType, Dataset.Role.MEASURE, true));
+    structure.reindexKeys();
+    return structure;
   }
 
   @Override

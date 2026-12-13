@@ -13,9 +13,8 @@ import static org.apache.spark.sql.functions.min;
 import static org.apache.spark.sql.functions.sum;
 import static scala.collection.JavaConverters.iterableAsScalaIterable;
 
-import fr.insee.vtl.engine.exceptions.VtlRuntimeException;
-import fr.insee.vtl.engine.semantics.validation.HierarchicalValidationRuntime;
 import fr.insee.vtl.model.*;
+import fr.insee.vtl.model.HierarchicalValidationRuntime;
 import java.util.*;
 import java.util.stream.Collectors;
 import javax.script.ScriptEngine;
@@ -70,28 +69,33 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
 
   private static Column convertAggregation(String columnName, AggregationExpression expression)
       throws UnsupportedOperationException {
+    String sourceColumn = expression.sourceColumn().orElse(columnName);
     Column column;
-    if (expression instanceof MinAggregationExpression) {
-      column = min(SparkUtils.safeCol(columnName));
+    if (expression instanceof AggregationExpression.ViralMinAggregationExpression) {
+      // NULL prevails: if any null in the group, result is null (Spark min skips nulls).
+      Column c = SparkUtils.safeCol(sourceColumn);
+      column = when(sum(c.isNull().cast("int")).gt(0), lit(null)).otherwise(min(c));
+    } else if (expression instanceof MinAggregationExpression) {
+      column = min(SparkUtils.safeCol(sourceColumn));
     } else if (expression instanceof MaxAggregationExpression) {
-      column = max(SparkUtils.safeCol(columnName));
+      column = max(SparkUtils.safeCol(sourceColumn));
     } else if (expression instanceof AverageAggregationExpression) {
-      column = avg(SparkUtils.safeCol(columnName));
+      column = avg(SparkUtils.safeCol(sourceColumn));
     } else if (expression instanceof SumAggregationExpression) {
-      column = sum(SparkUtils.safeCol(columnName));
+      column = sum(SparkUtils.safeCol(sourceColumn));
     } else if (expression instanceof CountAggregationExpression) {
       column = count("*");
     } else if (expression instanceof MedianAggregationExpression) {
-      column =
-          percentile_approx(SparkUtils.safeCol(columnName), lit(0.5), lit(DEFAULT_MEDIAN_ACCURACY));
+      // Exact median (percentile_approx is approximate and fails small even-sized groups).
+      column = percentile(SparkUtils.safeCol(sourceColumn), lit(0.5));
     } else if (expression instanceof StdDevPopAggregationExpression) {
-      column = stddev_pop(SparkUtils.safeCol(columnName));
+      column = stddev_pop(SparkUtils.safeCol(sourceColumn));
     } else if (expression instanceof StdDevSampAggregationExpression) {
-      column = stddev_samp(SparkUtils.safeCol(columnName));
+      column = stddev_samp(SparkUtils.safeCol(sourceColumn));
     } else if (expression instanceof VarPopAggregationExpression) {
-      column = var_pop(SparkUtils.safeCol(columnName));
+      column = var_pop(SparkUtils.safeCol(sourceColumn));
     } else if (expression instanceof VarSampAggregationExpression) {
-      column = var_samp(SparkUtils.safeCol(columnName));
+      column = var_samp(SparkUtils.safeCol(sourceColumn));
     } else {
       throw new UnsupportedOperationException("unknown aggregation " + expression.getClass());
     }
@@ -205,18 +209,54 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
     // Rename the columns back to their original names
     Dataset<Row> renamed = rename(evaluated, aliasesToName);
 
-    // Create the new role map.
-    var roleMap = getRoleMap(dataset);
-    roleMap.putAll(roles);
+    Structured.DataStructure structure =
+        buildCalcDataStructure(dataset.getDataStructure(), expressions, roles);
+    return new SparkDatasetExpression(new SparkDataset(renamed, structure), expression);
+  }
 
-    return new SparkDatasetExpression(new SparkDataset(renamed, roleMap), expression);
+  /**
+   * Builds the post-calc structure: keep existing components, overlay calc expressions with their
+   * declared VTL types (so {@code PeriodDuration}/{@code Interval} stay typed despite String
+   * storage in Spark).
+   */
+  private static Structured.DataStructure buildCalcDataStructure(
+      Structured.DataStructure base,
+      Map<String, ResolvableExpression> expressions,
+      Map<String, Role> roles) {
+    LinkedHashMap<String, Component> components = new LinkedHashMap<>();
+    for (Component component : base.componentsInOrder()) {
+      components.put(component.getName(), component);
+    }
+    for (Map.Entry<String, ResolvableExpression> entry : expressions.entrySet()) {
+      String name = entry.getKey();
+      Component previous = components.get(name);
+      Role role;
+      if (roles != null && roles.containsKey(name)) {
+        role = roles.get(name);
+      } else if (previous != null) {
+        // Preserve existing role (e.g. check_hierarchy recalcs identifiers without a roles map).
+        role = previous.getRole();
+      } else {
+        role = Role.MEASURE;
+      }
+      Boolean nullable = previous != null ? previous.getNullable() : null;
+      String valuedomain = previous != null ? previous.getValuedomain() : null;
+      components.put(
+          name, new Component(name, entry.getValue().getType(), role, nullable, valuedomain));
+    }
+    return new Structured.DataStructure(components.values());
   }
 
   private Dataset<Row> executeCalcEvaluated(
       Dataset<Row> interpreted, Map<String, ResolvableExpression> expressions) {
     var columnNames = Set.of(interpreted.columns());
+    // Preserve vtlType metadata on nested struct fields (Spark struct() drops it otherwise,
+    // so Duration/Interval columns would fall back to String in SparkRowMap).
     Column structColumns =
-        struct(columnNames.stream().map(SparkUtils::safeCol).toArray(Column[]::new));
+        struct(
+            java.util.Arrays.stream(interpreted.schema().fields())
+                .map(field -> SparkUtils.safeCol(field.name()).as(field.name(), field.metadata()))
+                .toArray(Column[]::new));
     for (var name : expressions.keySet()) {
       // Ignore the columns that already exist.
       if (columnNames.contains(name)) {
@@ -229,18 +269,10 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
               (Row row) -> {
                 try {
                   SparkRowMap context = new SparkRowMap(row);
-                  Object result = expression.resolve(context);
-                  // Convert java.time.Instant to java.sql.Date for Spark compatibility
-                  if (result instanceof java.time.Instant instant) {
-                    return java.sql.Date.valueOf(
-                        instant.atZone(java.time.ZoneOffset.UTC).toLocalDate());
-                  }
-                  return result;
-                } catch (VtlRuntimeException e) {
-                  // VtlRuntimeException already wraps the real VTL error, re-throw it
+                  return SparkDataset.toSparkValue(expression.resolve(context));
+                } catch (RuntimeException e) {
                   throw e;
                 } catch (Exception e) {
-                  // Wrap any other exception to provide context
                   throw new RuntimeException(
                       "Error in UDF for column '" + name + "': " + e.getMessage(), e);
                 }
@@ -256,7 +288,9 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
     for (String name : expressionStrings.keySet()) {
       try {
         String expression = expressionStrings.get(name);
-        if (expression == null) continue;
+        if (expression == null || !isSparkSqlSafeCalcExpression(expression)) {
+          continue;
+        }
         result = result.withColumn(name, expr(expression));
       } catch (Exception e) {
         // Silently ignore expressions that Spark SQL cannot interpret directly.
@@ -264,6 +298,31 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
       }
     }
     return result;
+  }
+
+  /**
+   * Spark SQL reuses some VTL names with different semantics (e.g. {@code datediff} arg order,
+   * {@code log(base, arg)} vs VTL {@code log(num, base)}). Skip those so {@link
+   * #executeCalcEvaluated} runs the Trevas natives instead.
+   */
+  private static boolean isSparkSqlSafeCalcExpression(String expression) {
+    String lower = expression.toLowerCase(java.util.Locale.ROOT);
+    return !lower.contains("datediff")
+        && !lower.contains("dateadd")
+        && !lower.contains("period_indicator")
+        && !lower.contains("timeshift")
+        && !lower.contains("time_agg")
+        && !lower.contains("getyear")
+        && !lower.contains("getmonth")
+        && !lower.contains("dayofyear")
+        && !lower.contains("dayofmonth")
+        && !lower.contains("daytoyear")
+        && !lower.contains("daytomonth")
+        && !lower.contains("yeartoday")
+        && !lower.contains("monthtoday")
+        && !lower.contains("fill_time_series")
+        // Spark log(base, expr) != VTL log(num, base) (RM examples: log(1024, 2) = 10).
+        && !lower.matches("(?s).*\\blog\\s*\\(.*");
   }
 
   @Override
@@ -370,6 +429,99 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
   }
 
   @Override
+  public DatasetExpression executeIntersect(
+      List<DatasetExpression> datasets, List<String> idColumns) {
+    Map<String, Role> dataRoles = roleMap(datasets.get(0).getDataStructure());
+    Dataset<Row> result = asSparkDataset(datasets.get(0)).getSparkDataset();
+    Seq<String> joinCols = iterableAsScalaIterable(idColumns).toSeq();
+    for (int i = 1; i < datasets.size(); i++) {
+      Dataset<Row> rightIds =
+          asSparkDataset(datasets.get(i))
+              .getSparkDataset()
+              .select(SparkUtils.safeCols(idColumns))
+              .distinct();
+      result = result.join(rightIds, joinCols, "left_semi");
+    }
+    if (!idColumns.isEmpty()) {
+      result = result.dropDuplicates(idColumns.toArray(new String[0]));
+    }
+    return new SparkDatasetExpression(new SparkDataset(result, dataRoles), datasets.get(0));
+  }
+
+  private static Map<String, Role> roleMap(Structured.DataStructure structure) {
+    Map<String, Role> dataRoles = new LinkedHashMap<>();
+    for (String key : structure.keySet()) {
+      Component item = structure.get(key);
+      dataRoles.put(item.getName(), item.getRole());
+    }
+    return dataRoles;
+  }
+
+  private static Structured.DataStructure existsInStructure(Structured.DataStructure left) {
+    List<Component> components = new ArrayList<>(left.getIdentifiers());
+    components.add(
+        new Component(
+            fr.insee.vtl.model.DefaultMeasureNames.BOOL_VAR, Boolean.class, Role.MEASURE));
+    return new Structured.DataStructure(components);
+  }
+
+  @Override
+  public DatasetExpression executeSetDiff(
+      DatasetExpression left, DatasetExpression right, List<String> idColumns) {
+    Map<String, Role> dataRoles = roleMap(left.getDataStructure());
+    Dataset<Row> leftDs = asSparkDataset(left).getSparkDataset();
+    Dataset<Row> rightIds =
+        asSparkDataset(right).getSparkDataset().select(SparkUtils.safeCols(idColumns)).distinct();
+    Dataset<Row> result =
+        leftDs.join(rightIds, iterableAsScalaIterable(idColumns).toSeq(), "left_anti");
+    if (!idColumns.isEmpty()) {
+      result = result.dropDuplicates(idColumns.toArray(new String[0]));
+    }
+    return new SparkDatasetExpression(new SparkDataset(result, dataRoles), left);
+  }
+
+  @Override
+  public DatasetExpression executeExistsIn(
+      DatasetExpression left,
+      DatasetExpression right,
+      List<String> commonIdColumns,
+      String retain) {
+    String retainMode = retain == null ? "all" : retain;
+    Structured.DataStructure outputStructure = existsInStructure(left.getDataStructure());
+    Map<String, Role> dataRoles = roleMap(outputStructure);
+
+    Dataset<Row> leftDs = asSparkDataset(left).getSparkDataset();
+    Dataset<Row> rightIds =
+        asSparkDataset(right)
+            .getSparkDataset()
+            .select(SparkUtils.safeCols(commonIdColumns))
+            .distinct()
+            .withColumn("__exists", lit(true));
+    Dataset<Row> joined =
+        leftDs.join(rightIds, iterableAsScalaIterable(commonIdColumns).toSeq(), "left");
+
+    List<Column> selectCols = new ArrayList<>();
+    for (Component identifier : left.getIdentifiers()) {
+      selectCols.add(SparkUtils.safeCol(identifier.getName()));
+    }
+    selectCols.add(
+        coalesce(SparkUtils.safeCol("__exists"), lit(false))
+            .as(fr.insee.vtl.model.DefaultMeasureNames.BOOL_VAR));
+    Dataset<Row> result = joined.select(iterableAsScalaIterable(selectCols).toSeq());
+
+    if ("true".equals(retainMode)) {
+      result =
+          result.filter(
+              SparkUtils.safeCol(fr.insee.vtl.model.DefaultMeasureNames.BOOL_VAR).equalTo(true));
+    } else if ("false".equals(retainMode)) {
+      result =
+          result.filter(
+              SparkUtils.safeCol(fr.insee.vtl.model.DefaultMeasureNames.BOOL_VAR).equalTo(false));
+    }
+    return new SparkDatasetExpression(new SparkDataset(result, dataRoles), left);
+  }
+
+  @Override
   public DatasetExpression executeAggr(
       DatasetExpression dataset,
       List<String> groupBy,
@@ -421,8 +573,7 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
           case MIN -> min(safeCol).over(windowSpec);
           case MAX -> max(safeCol).over(windowSpec);
           case AVG -> avg(safeCol).over(windowSpec);
-          case MEDIAN ->
-              percentile_approx(safeCol, lit(0.5), lit(DEFAULT_MEDIAN_ACCURACY)).over(windowSpec);
+          case MEDIAN -> percentile(safeCol, lit(0.5)).over(windowSpec);
           case STDDEV_POP -> stddev_pop(safeCol).over(windowSpec);
           case STDDEV_SAMP -> stddev_samp(safeCol).over(windowSpec);
           case VAR_POP -> var_pop(safeCol).over(windowSpec);
@@ -561,18 +712,21 @@ public class SparkProcessingEngine implements ProcessingEngine, HierarchicalVali
   }
 
   @Override
-  public DatasetExpression filterKeepingSchema(DatasetExpression expression, String filterText) {
+  public DatasetExpression filterEqualKeepingSchema(
+      DatasetExpression expression, String column, String equalValue) {
     SparkDataset dataset = asSparkDataset(expression);
     Dataset<Row> ds = dataset.getSparkDataset();
     try {
-      Dataset<Row> result = ds.filter(filterText);
+      Dataset<Row> result = ds.filter(SparkUtils.safeCol(column).equalTo(lit(equalValue)));
       if (result.isEmpty()) {
         result = ds.limit(1);
       }
       return new SparkDatasetExpression(new SparkDataset(result, getRoleMap(dataset)), expression);
     } catch (Exception e) {
       return executeFilter(
-          expression, ResolvableExpression.withType(Boolean.class).using(c -> null), filterText);
+          expression,
+          ResolvableExpression.withType(Boolean.class).using(c -> null),
+          column + " = \"" + equalValue + "\"");
     }
   }
 

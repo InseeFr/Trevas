@@ -28,6 +28,8 @@ public final class JoinFinalization {
   public static DatasetExpression apply(
       ProcessingEngine engine, DatasetExpression joined, List<String> outputColumnNames) {
     DataStructure source = joined.getDataStructure();
+    JoinAliasClash.assertNoHomonymAfterAliasRemoval(source, outputColumnNames, POS);
+
     Map<String, ResolvableExpression> calcs = new LinkedHashMap<>();
     Map<String, Role> roles = new LinkedHashMap<>();
     Set<String> computed = new HashSet<>();

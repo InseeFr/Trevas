@@ -68,15 +68,19 @@ public class AggregateTest {
   @Test
   void testAggregateGroupAll() throws ScriptException {
     engine.put("ds1", dataset);
-    engine.eval("res := ds1[aggr test := sum(age) group all length(name)];");
+    // Official GROUP ALL has no conversion expr; length is a calc measure, then group by keys.
+    engine.eval(
+        "res := ds1[calc name_len := length(name)]"
+            + "[aggr test := sum(age) group by name_len, country];");
 
     var actual = ((Dataset) engine.get("res"));
 
     assertThat(actual.getDataAsMap())
-        .containsExactly(
-            Map.of("test", 23L, "time", 7L),
-            Map.of("test", 12L, "time", 6L),
-            Map.of("test", 11L, "time", 4L));
+        .containsExactlyInAnyOrder(
+            Map.of("name_len", 7L, "country", "norway", "test", 10L),
+            Map.of("name_len", 4L, "country", "france", "test", 11L),
+            Map.of("name_len", 6L, "country", "france", "test", 12L),
+            Map.of("name_len", 7L, "country", "france", "test", 13L));
   }
 
   @Test
@@ -152,7 +156,7 @@ public class AggregateTest {
                 "minWeight",
                 9D,
                 "medianAge",
-                12L,
+                12.0D,
                 "medianWeight",
                 10.0D),
             Map.of(
@@ -173,7 +177,7 @@ public class AggregateTest {
                 "minWeight",
                 11D,
                 "medianAge",
-                10L,
+                10.0D,
                 "medianWeight",
                 11D));
 
@@ -247,50 +251,30 @@ public class AggregateTest {
     assertThat((Double) no.get("var_sampWeight")).isNull();
   }
 
+  /**
+   * Min/max across scalar types including date. Duration / time_period calc casts are covered in
+   * {@link TimeCalcTest} (#432).
+   */
   @Test
   public void testMinMax() throws ScriptException {
 
     InMemoryDataset ds =
         new InMemoryDataset(
             List.of(
-                List.of(
-                    "Hadrien", "No", 10L, 11D, true, "01/01/1990"
-                    // ,
-                    // "2000-01-01/2000-12-31",
-                    // "2000M12"
-                    ),
-                List.of(
-                    "Nico", "Fr", 10L, 11D, false, "01/01/1991"
-                    // ,
-                    // "2000-01-01/2000-01-31",
-                    // "2000M11"
-                    ),
-                List.of(
-                    "Franck", "Fr", 12L, 9D, true, "01/01/1989"
-                    // ,
-                    // "2000-01-01/2000-03-31",
-                    // "2010M10"
-                    )),
+                List.of("Hadrien", "No", 10L, 11D, true, "01/01/1990"),
+                List.of("Nico", "Fr", 10L, 11D, false, "01/01/1991"),
+                List.of("Franck", "Fr", 12L, 9D, true, "01/01/1989")),
             List.of(
                 new Structured.Component("name", String.class, Dataset.Role.MEASURE),
                 new Structured.Component("country", String.class, Dataset.Role.IDENTIFIER),
                 new Structured.Component("l", Long.class, Dataset.Role.MEASURE),
                 new Structured.Component("dou", Double.class, Dataset.Role.MEASURE),
                 new Structured.Component("boo", Boolean.class, Dataset.Role.MEASURE),
-                new Structured.Component("d", String.class, Dataset.Role.MEASURE)
-                // ,
-                // new Structured.Component("dur", String.class, Dataset.Role.MEASURE),
-                // new Structured.Component("tp", String.class, Dataset.Role.MEASURE)
-                ));
+                new Structured.Component("d", String.class, Dataset.Role.MEASURE)));
 
     engine.put("ds", ds);
     engine.eval(
-        "res := ds[calc d := cast(d, date, \"dd/MM/yyyy\")"
-            +
-            // ", "
-            // + "             dur := cast(dur, string), "
-            // + "             tp := cast(tp, string)" +
-            "]"
+        "res := ds[calc d := cast(d, date, \"dd/MM/yyyy\")]"
             + "[aggr "
             + "minName := min(name),"
             + "maxName := max(name),"
@@ -302,19 +286,9 @@ public class AggregateTest {
             + "maxBoo := max(boo),"
             + "minD := min(d),"
             + "maxD := max(d)"
-            // + ","
-            // + "minDur := min(dur),"
-            // + "maxDur := max(dur),"
-            // + "minTp := min(tp),"
-            // + "maxTp := max(tp)"
             + " group by country]"
             + " [calc minD := cast(minD, string, \"dd/MM/yyyy\"),"
             + "       maxD := cast(maxD, string, \"dd/MM/yyyy\")"
-            // + ","
-            // + "       minDur := cast(minDur, string),"
-            // + "       maxDur := cast(maxDur, string),"
-            // + "       minTp := cast(minTp, string),"
-            // + "       maxTp := cast(maxTp, string)"
             + " ];");
     assertThat(engine.getContext().getAttribute("res")).isInstanceOf(Dataset.class);
     assertThat(((Dataset) engine.getContext().getAttribute("res")).getDataAsList())
@@ -330,20 +304,18 @@ public class AggregateTest {
                 true,
                 true,
                 "01/01/1990",
-                "01/01/1990"
-                // ,
-                // "2000-01-01/2000-12-31",
-                // "2000-01-01/2000-12-31",
-                // "2000M12",
-                // "2000M12"
-                ),
+                "01/01/1990"),
             List.of(
-                "Fr", "Franck", "Nico", 10L, 12L, 9D, 11D, false, true, "01/01/1989", "01/01/1991"
-                // ,
-                // "2000-01-01/2000-01-31",
-                // "2000-01-01/2000-03-31",
-                // "2000M11",
-                // "2010Q1"
-                ));
+                "Fr",
+                "Franck",
+                "Nico",
+                10L,
+                12L,
+                9D,
+                11D,
+                false,
+                true,
+                "01/01/1989",
+                "01/01/1991"));
   }
 }

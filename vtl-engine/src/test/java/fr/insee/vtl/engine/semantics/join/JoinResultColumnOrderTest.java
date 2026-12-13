@@ -2,7 +2,10 @@ package fr.insee.vtl.engine.semantics.join;
 
 import static fr.insee.vtl.model.Dataset.Role;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import fr.insee.vtl.engine.exceptions.InvalidArgumentException;
+import fr.insee.vtl.engine.exceptions.VtlRuntimeException;
 import fr.insee.vtl.engine.processors.InMemoryProcessingEngine;
 import fr.insee.vtl.model.DatasetExpression;
 import fr.insee.vtl.model.InMemoryDataset;
@@ -194,7 +197,7 @@ class JoinResultColumnOrderTest {
   class Finalization {
 
     @Test
-    void prefersAliasedColumnForDuplicateIdentifier() {
+    void rejectsHomonymousIdentifierAfterAliasStrip() {
       var join = ds(id("id1"), id("id2"), me("m1"), id("aliasDs#id2"), me("m2"));
       var row = new DataPoint(join);
       row.set("id1", "b");
@@ -203,16 +206,15 @@ class JoinResultColumnOrderTest {
       row.set("aliasDs#id2", 1L);
       row.set("m2", 9L);
 
-      var projected =
-          JoinFinalization.apply(ENGINE, expression(join, row), List.of("id1", "m1", "id2", "m2"))
-              .resolve(Map.of())
-              .getDataPoints()
-              .get(0);
-
-      assertThat(projected.get("id1")).isEqualTo("b");
-      assertThat(projected.get("m1")).isEqualTo(3L);
-      assertThat(projected.get("id2")).isEqualTo(1L);
-      assertThat(projected.get("m2")).isEqualTo(9L);
+      assertThatThrownBy(
+              () ->
+                  JoinFinalization.apply(
+                          ENGINE, expression(join, row), List.of("id1", "m1", "id2", "m2"))
+                      .resolve(Map.of()))
+          .isInstanceOf(VtlRuntimeException.class)
+          .cause()
+          .isInstanceOf(InvalidArgumentException.class)
+          .hasMessageContaining("homonymous component 'id2'");
     }
 
     @Test

@@ -10,7 +10,7 @@ digraph {
   // (mea_sum: "total" is a reserved token in Trevas)
   "ds2@1"         [kind=dataset, src="ds1[aggr mea_sum := sum(var1) group by id]"];
   "ds2@1.id"      [kind=variable, dataset="ds2@1", role=IDENTIFIER, type=STRING];
-  "ds2@1.mea_sum" [kind=variable, dataset="ds2@1", role=MEASURE, type=NUMBER];
+  "ds2@1.mea_sum" [kind=variable, dataset="ds2@1", role=MEASURE, type=INTEGER];
 
   // aggregation function is a written expression -> its own node
   "e1.1"          [kind=expression, src="sum(var1)"];

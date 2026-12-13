@@ -5,6 +5,7 @@ import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
 
+/** Native boolean scalar operators ({@code and}, {@code or}, {@code xor}, {@code not}). */
 public final class BooleanFunctionsProvider {
 
   public static Boolean and(Boolean left, Boolean right) {

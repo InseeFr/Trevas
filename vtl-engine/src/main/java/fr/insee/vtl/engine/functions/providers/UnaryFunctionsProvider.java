@@ -5,6 +5,7 @@ import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
 
+/** Native unary arithmetic operators ({@code +}, {@code -}). */
 public final class UnaryFunctionsProvider {
 
   public static Long plus(Long right) {

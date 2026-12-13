@@ -1,18 +1,20 @@
 package fr.insee.vtl.engine.semantics.validation;
 
-import static fr.insee.vtl.engine.utils.DefaultMeasureNames.BOOL_VAR;
 import static fr.insee.vtl.model.Dataset.Component;
 import static fr.insee.vtl.model.Dataset.Role.IDENTIFIER;
 import static fr.insee.vtl.model.Dataset.Role.MEASURE;
+import static fr.insee.vtl.model.DefaultMeasureNames.BOOL_VAR;
 
 import fr.insee.vtl.engine.exceptions.InvalidArgumentException;
 import fr.insee.vtl.engine.exceptions.VtlRuntimeException;
+import fr.insee.vtl.engine.expressions.ComponentExpression;
 import fr.insee.vtl.model.DataPointRule;
 import fr.insee.vtl.model.DataPointRuleset;
 import fr.insee.vtl.model.Dataset;
 import fr.insee.vtl.model.DatasetExpression;
 import fr.insee.vtl.model.HierarchicalRule;
 import fr.insee.vtl.model.HierarchicalRuleset;
+import fr.insee.vtl.model.HierarchicalValidationRuntime;
 import fr.insee.vtl.model.InMemoryDataset;
 import fr.insee.vtl.model.Positioned;
 import fr.insee.vtl.model.ProcessingEngine;
@@ -229,10 +231,45 @@ public final class ValidationExecutor {
         inverted.getColumnNames().stream().filter(name -> !toDrop.contains(name)).toList();
     DatasetExpression cleaned = engine.executeProject(inverted, toKeep);
 
-    if (output == null || output.equals(ValidationOutput.INVALID.value)) {
-      return filterInvalidAndDropBoolVar(engine, cleaned, pos);
+    List<String> operandIdentifiers =
+        dataset.getIdentifiers().stream()
+            .map(Structured.Component::getName)
+            .filter(name -> !toDrop.contains(name))
+            .toList();
+    List<String> operandMeasures =
+        dataset.getMeasures().stream()
+            .map(Structured.Component::getName)
+            .filter(name -> !toDrop.contains(name))
+            .toList();
+    String outputMode = output == null ? ValidationOutput.INVALID.value : output;
+
+    if (outputMode.equals(ValidationOutput.INVALID.value)) {
+      cleaned = filterInvalidAndDropBoolVar(engine, cleaned, pos);
     }
-    return cleaned;
+    return engine.executeProject(
+        cleaned, dataPointResultColumns(operandIdentifiers, operandMeasures, outputMode));
+  }
+
+  /**
+   * Column order from VTL 2.1 Check datapoint Behaviour: identifiers of op, ruleid, then measures /
+   * bool_var per output mode, then errorcode and errorlevel.
+   */
+  private static List<String> dataPointResultColumns(
+      List<String> operandIdentifiers, List<String> operandMeasures, String outputMode) {
+    List<String> columns = new ArrayList<>(operandIdentifiers);
+    columns.add(RULE_ID);
+    if (ValidationOutput.ALL.value.equals(outputMode)) {
+      columns.add(BOOL_VAR);
+    } else if (ValidationOutput.ALL_MEASURES.value.equals(outputMode)) {
+      columns.addAll(operandMeasures);
+      columns.add(BOOL_VAR);
+    } else {
+      // invalid (default): Measures of op, no bool_var
+      columns.addAll(operandMeasures);
+    }
+    columns.add(ERROR_CODE);
+    columns.add(ERROR_LEVEL);
+    return columns;
   }
 
   public static DatasetExpression executeSimpleCheck(
@@ -270,10 +307,20 @@ public final class ValidationExecutor {
             simpleCheckRoles(),
             Map.of());
 
+    // VTL 2.1 Check Behaviour: identifiers, bool_var, imbalance, errorcode, errorlevel.
+    List<String> resultColumns = new ArrayList<>();
+    dsExpr.getIdentifiers().forEach(c -> resultColumns.add(c.getName()));
+    resultColumns.add(BOOL_VAR);
+    resultColumns.add(IMBALANCE);
+    resultColumns.add(ERROR_CODE);
+    resultColumns.add(ERROR_LEVEL);
+    calculated = engine.executeProject(calculated, resultColumns);
+
     if (output == null || output.equals(ValidationOutput.ALL.value)) {
       return calculated;
     }
-    return filterInvalidAndDropBoolVar(engine, calculated, pos);
+    // invalid: keep bool_var (unlike check_datapoint / check_hierarchy).
+    return filterInvalidKeepingBoolVar(engine, calculated, pos);
   }
 
   public static DatasetExpression executeHierarchicalCheck(
@@ -294,7 +341,17 @@ public final class ValidationExecutor {
     Structured.Component measure = dsExpr.getDataStructure().getMeasures().get(0);
     Class<?> measureType = measure.getType();
     HierarchicalValidationRuntime runtime = requireHierarchicalRuntime(engine);
-    Map<String, Object> bindings = runtime.columnBindings(dsExpr, componentId, hr.getVariable());
+    // valuedomain rulesets name a domain, not a column — bind the mono-measure instead.
+    String valueColumn = hr.isOnValueDomain() ? measure.getName() : hr.getVariable();
+    if (!hr.isOnValueDomain() && !dsExpr.getDataStructure().containsKey(valueColumn)) {
+      throw new VtlRuntimeException(
+          new InvalidArgumentException(
+              "hierarchical ruleset variable "
+                  + valueColumn
+                  + " is not a component of the check_hierarchy operand",
+              pos));
+    }
+    Map<String, Object> bindings = runtime.columnBindings(dsExpr, componentId, valueColumn);
     Map<String, Dataset.Role> roles = hierarchicalRuleRoles();
     Class errorCodeType = hr.getErrorCodeType();
     Class errorLevelType = hr.getErrorLevelType();
@@ -373,11 +430,13 @@ public final class ValidationExecutor {
       Map<String, Dataset.Role> roles,
       Positioned pos) {
 
-    String filterText = componentId + " = \"" + rule.getValueDomainValue() + "\"";
-    DatasetExpression filtered = runtime.filterKeepingSchema(dsExpr, filterText);
+    DatasetExpression filtered =
+        runtime.filterEqualKeepingSchema(dsExpr, componentId, rule.getValueDomainValue());
 
     List<String> codeItems = rule.getCodeItems();
     Map<String, Object> ruleBindings = extractRuleBindings(bindings, codeItems);
+    // mode (partial_null, non_null, …) decides whether a result Data Point is produced at all
+    // (VTL check_hierarchy content.rst). Do not emit a row just to green-light a bad TCK CSV.
     if (Boolean.FALSE.equals(shouldProduceOutputLine(codeItems, ruleBindings, validationMode))) {
       return null;
     }
@@ -493,7 +552,8 @@ public final class ValidationExecutor {
                       : errorCodeType.cast(errorCodeExpr.resolve(ctx));
                 });
 
-    Class errorLevelType = errorLevelExpr == null ? String.class : errorLevelExpr.getType();
+    // Spec: integer when errorlevel_vd is not found / errorlevel omitted.
+    Class errorLevelType = errorLevelExpr == null ? Long.class : errorLevelExpr.getType();
     ResolvableExpression errorLevel =
         ResolvableExpression.withType(errorLevelType)
             .withPosition(pos)
@@ -526,17 +586,17 @@ public final class ValidationExecutor {
     ResolvableExpression errorCodeExpr = rule.getErrorCodeExpression();
     ResolvableExpression errorLevelExpr = rule.getErrorLevelExpression();
 
+    // check_hierarchy copies rule errorcode/errorlevel into every output line when defined
+    // (including valid and non-evaluated rows); see SDMX-VTL Check hierarchy ex_1.
     ResolvableExpression errorCode =
         ResolvableExpression.withType(errorCodeType)
             .withPosition(pos)
             .using(
                 context -> {
-                  if (errorCodeExpr == null || expression == null) return null;
+                  if (errorCodeExpr == null) return null;
                   Map<String, Object> ctx = (Map<String, Object>) context;
                   Object code = errorCodeExpr.resolve(ctx);
-                  return code != null && expression.equals(Boolean.FALSE)
-                      ? errorCodeType.cast(code)
-                      : null;
+                  return code == null ? null : errorCodeType.cast(code);
                 });
 
     ResolvableExpression errorLevel =
@@ -544,12 +604,10 @@ public final class ValidationExecutor {
             .withPosition(pos)
             .using(
                 context -> {
-                  if (errorLevelExpr == null || expression == null) return null;
+                  if (errorLevelExpr == null) return null;
                   Map<String, Object> ctx = (Map<String, Object>) context;
                   Object level = errorLevelExpr.resolve(ctx);
-                  return level != null && expression.equals(Boolean.FALSE)
-                      ? errorLevelType.cast(level)
-                      : null;
+                  return level == null ? null : errorLevelType.cast(level);
                 });
 
     ResolvableExpression imbalance =
@@ -604,11 +662,21 @@ public final class ValidationExecutor {
 
   private static DatasetExpression filterInvalidAndDropBoolVar(
       ProcessingEngine engine, DatasetExpression dataset, Positioned pos) {
-    ResolvableExpression defaultExpression =
-        ResolvableExpression.withType(Boolean.class).withPosition(pos).using(c -> null);
-    DatasetExpression filtered =
-        engine.executeFilter(dataset, defaultExpression, BOOL_VAR + " = false");
-    return dropColumn(engine, filtered, BOOL_VAR);
+    return dropColumn(engine, filterInvalidKeepingBoolVar(engine, dataset, pos), BOOL_VAR);
+  }
+
+  private static DatasetExpression filterInvalidKeepingBoolVar(
+      ProcessingEngine engine, DatasetExpression dataset, Positioned pos) {
+    Structured.Component boolMeasure =
+        dataset.getDataStructure().get(BOOL_VAR) != null
+            ? dataset.getDataStructure().get(BOOL_VAR)
+            : new Structured.Component(BOOL_VAR, Boolean.class, MEASURE);
+    ComponentExpression measureRef = new ComponentExpression(boolMeasure, dataset);
+    ResolvableExpression isFalse =
+        ResolvableExpression.withType(Boolean.class)
+            .withPosition(pos)
+            .using(c -> Boolean.FALSE.equals(measureRef.resolve(c)));
+    return engine.executeFilter(dataset, isFalse, BOOL_VAR + " = false");
   }
 
   private static DatasetExpression dropColumn(
@@ -646,7 +714,9 @@ public final class ValidationExecutor {
               });
     }
     if (validationMode.equals("partial_null") || validationMode.equals("partial_zero")) {
-      return ruleBindings.values().stream().anyMatch(Objects::nonNull);
+      // Spec: produce if at least one involved Code Item has a Data Point in op, whichever
+      // Measure value (including NULL). Presence in ruleBindings = found in the operand.
+      return !ruleBindings.isEmpty();
     }
     if (validationMode.equals("always_null") || validationMode.equals("always_zero")) {
       return Boolean.TRUE;

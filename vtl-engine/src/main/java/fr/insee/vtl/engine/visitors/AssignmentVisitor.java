@@ -155,7 +155,8 @@ public class AssignmentVisitor extends VtlBaseVisitor<Object> {
                 c -> {
                   TerminalNode identifier = c.IDENTIFIER();
                   int i = index.getAndIncrement() + 1;
-                  String name = null != identifier ? identifier.getText() : rulesetName + "_" + i;
+                  // VTL DL: omitted ruleName := progressive order number in the Ruleset.
+                  String name = null != identifier ? identifier.getText() : Integer.toString(i);
 
                   VtlParser.ExprContext antecedentContiditonContext = c.antecedentContiditon;
                   VtlParser.ExprContext consequentConditionContext = c.consequentCondition;
@@ -208,8 +209,8 @@ public class AssignmentVisitor extends VtlBaseVisitor<Object> {
     var pos = fromContext(ctx);
     String rulesetName = ctx.rulesetID().getText();
 
-    // Mix variables and valuedomain. Information useless for now, find use case to do so
     String variable = ctx.hierRuleSignature().IDENTIFIER().getText();
+    boolean onValueDomain = ctx.hierRuleSignature().VALUE_DOMAIN() != null;
 
     Set<Class<?>> erCodeTypes =
         ctx.ruleClauseHierarchical().ruleItemHierarchical().stream()
@@ -254,10 +255,11 @@ public class AssignmentVisitor extends VtlBaseVisitor<Object> {
                 r -> {
                   TerminalNode identifier = r.IDENTIFIER();
                   int i = index.getAndIncrement() + 1;
-                  String ruleName =
-                      null != identifier ? identifier.getText() : rulesetName + "_" + i;
+                  // VTL DL: omitted ruleName := progressive order number in the Ruleset.
+                  String ruleName = null != identifier ? identifier.getText() : Integer.toString(i);
 
                   List<String> codeItems = new ArrayList<>();
+                  List<HierarchyContributor> contributors = new ArrayList<>();
                   VtlParser.CodeItemRelationContext codeItemRelationContext = r.codeItemRelation();
                   String valueDomainValue =
                       codeItemRelationContext.valueDomainValue().IDENTIFIER().getText();
@@ -265,6 +267,8 @@ public class AssignmentVisitor extends VtlBaseVisitor<Object> {
 
                   VtlParser.ComparisonOperandContext comparisonOperandContext =
                       codeItemRelationContext.comparisonOperand();
+                  String comparisonOperator =
+                      comparisonOperandContext != null ? comparisonOperandContext.getText() : null;
 
                   StringBuilder codeItemExpressionBuilder = new StringBuilder();
                   codeItemRelationContext
@@ -274,18 +278,20 @@ public class AssignmentVisitor extends VtlBaseVisitor<Object> {
                             TerminalNode minus = circ.MINUS();
                             String rightCodeItem = circ.rightCodeItem.getText();
                             codeItems.add(rightCodeItem);
-                            if (minus != null)
-                              codeItemExpressionBuilder.append(" -").append(rightCodeItem);
-                            // plus value or plus null & minus null mean plus
-                            codeItemExpressionBuilder.append(" +").append(rightCodeItem);
+                            int sign = minus != null ? -1 : 1;
+                            contributors.add(new HierarchyContributor(rightCodeItem, sign));
+                            codeItemExpressionBuilder
+                                .append(sign < 0 ? " -" : " +")
+                                .append(rightCodeItem);
                           });
 
                   String rightExpressionToEval = codeItemExpressionBuilder.toString();
+                  String comparisonText = comparisonOperator != null ? comparisonOperator : "=";
                   String expressionToEval =
                       "bool_var := "
                           + valueDomainValue
                           + " "
-                          + comparisonOperandContext.getText()
+                          + comparisonText
                           + " "
                           + rightExpressionToEval
                           + ";";
@@ -402,15 +408,18 @@ public class AssignmentVisitor extends VtlBaseVisitor<Object> {
                   return new HierarchicalRule(
                       ruleName,
                       valueDomainValue,
+                      comparisonOperator,
                       expression,
                       leftExpression,
                       rightExpression,
                       codeItems,
+                      contributors,
                       errorCodeExpression,
                       errorLevelExpression);
                 })
             .collect(Collectors.toList());
-    HierarchicalRuleset hr = new HierarchicalRuleset(rules, variable, erCodeType, erLevelType);
+    HierarchicalRuleset hr =
+        new HierarchicalRuleset(rules, variable, onValueDomain, erCodeType, erLevelType);
     Bindings bindings = engine.getBindings(ScriptContext.ENGINE_SCOPE);
     bindings.put(rulesetName, hr);
     return hr;

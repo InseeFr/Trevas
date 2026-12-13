@@ -2,6 +2,7 @@ package fr.insee.vtl.model;
 
 import java.util.Map;
 
+/** Resolvable expression that always yields a constant scalar value. */
 public class ConstantExpression extends ResolvableExpression {
 
   private final Object value;

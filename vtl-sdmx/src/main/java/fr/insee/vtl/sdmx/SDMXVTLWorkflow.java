@@ -4,14 +4,12 @@ import fr.insee.vtl.model.Dataset;
 import fr.insee.vtl.model.InMemoryDataset;
 import fr.insee.vtl.model.PersistentDataset;
 import fr.insee.vtl.model.Structured;
-import io.sdmx.api.io.ReadableDataLocation;
-import io.sdmx.api.sdmx.model.beans.SdmxBeans;
+import io.sdmx.api.io.IReadableDataLocation;
+import io.sdmx.api.sdmx.model.beans.ISdmxBeans;
 import io.sdmx.api.sdmx.model.beans.base.INamedBean;
 import io.sdmx.api.sdmx.model.beans.transformation.IRulesetSchemeBean;
 import io.sdmx.api.sdmx.model.beans.transformation.ITransformationBean;
 import io.sdmx.api.sdmx.model.beans.transformation.ITransformationSchemeBean;
-import io.sdmx.format.ml.api.engine.StaxStructureReaderEngine;
-import io.sdmx.format.ml.engine.structure.reader.v3.StaxStructureReaderEngineV3;
 import java.util.*;
 import java.util.stream.Collectors;
 import javax.script.Bindings;
@@ -19,17 +17,19 @@ import javax.script.ScriptContext;
 import javax.script.ScriptEngine;
 import javax.script.ScriptException;
 
+/**
+ * Runs VTL transformation schemes found in SDMX beans against a {@link javax.script.ScriptEngine}
+ * and input datasets.
+ */
 public class SDMXVTLWorkflow {
 
   final ScriptEngine engine;
-  final SdmxBeans sdmxBeans;
-  private static final StaxStructureReaderEngine readerEngineSDMX3 =
-      StaxStructureReaderEngineV3.getInstance();
+  final ISdmxBeans sdmxBeans;
 
   final Map<String, Dataset> inputs;
 
   public SDMXVTLWorkflow(
-      ScriptEngine engine, ReadableDataLocation rdl, Map<String, Dataset> inputs) {
+      ScriptEngine engine, IReadableDataLocation rdl, Map<String, Dataset> inputs) {
     this.engine = engine;
     this.sdmxBeans = TrevasSDMXUtils.parseSdmxBeans(rdl);
     this.inputs = inputs;

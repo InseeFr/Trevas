@@ -35,6 +35,10 @@ mvn clean install -pl coverage -am -DskipTests --batch-mode -Pspark4-tck
 mvn test -pl coverage --batch-mode -Pspark4-tck
 ```
 
+Le profile `spark4-tck` force `antlr4-runtime` 4.13.2 (ATN v4). Sans ça, le BOM parent
+reste sur 4.9.3 et le parseur SQL Spark 4 plante (`InvalidClassException` ATN version 4
+expected 3) sur le chemin `expr()` / `executeCalcInterpreted`.
+
 ### Rapport lisible après les tests
 
 ```shell
@@ -104,6 +108,19 @@ mvn test -pl coverage -Dtest='!TCKTest' --batch-mode
 ```
 
 ---
+
+## Écarts fixtures connus (Spark3, `v2.1.zip`)
+
+Sur le zip packagé actuel, `TCKTest` laisse **5** fails qui ne doivent pas être « corrigés » côté moteur :
+
+| Cas | Motif |
+| --- | --- |
+| Aggregate invocation ex_2 | `sum` INTEGER → INTEGER (TCK attend Number) ; [sdmx-twg/vtl#708](https://github.com/sdmx-twg/vtl/issues/708) |
+| Analytic invocation ex_1 | Idem sur `sum` analytique |
+| Check hierarchy ex_1 | `partial_null` : TCK attend la ligne `F`/R060 sans Code Item `F` dans `DS_1` |
+| Random ex_1 / ex_2 | PRNG non spécifié en VTL 2.1 ; valeurs TCK non reproductibles |
+
+Harness : `TckScriptEnrichment`, `TckFixtureRepair`, registre unique `TckKnownFixtureGaps` (assumptions dans `TCKTest` + tests focused). Détail dans [roadmap](../roadmap/README.md).
 
 ## CI
 

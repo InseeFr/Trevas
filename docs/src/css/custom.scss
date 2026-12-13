@@ -60,6 +60,14 @@ html[data-theme='dark'] {
 	text-align: center;
 }
 
+/* Monaco error / hover widgets above Docusaurus content stacking contexts.
+   Do not force overflow:visible on .overflowGuard - that collapses the editor. */
+.monaco-editor .overflowingContentWidgets,
+.monaco-hover,
+.monaco-hover-content {
+	z-index: 10000 !important;
+}
+
 .header-github-link:hover {
 	opacity: 0.6;
 }

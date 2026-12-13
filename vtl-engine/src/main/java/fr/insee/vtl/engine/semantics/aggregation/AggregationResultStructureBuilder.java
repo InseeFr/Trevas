@@ -23,9 +23,17 @@ public final class AggregationResultStructureBuilder {
     Map<String, Structured.Component> columns = new LinkedHashMap<>();
 
     for (String key : groupByKeys) {
-      Structured.Component id = input.get(key);
-      if (id != null) {
-        columns.put(key, new Structured.Component(id));
+      Structured.Component source = input.get(key);
+      if (source != null) {
+        // VTL: group-by components become Identifiers of the result Data Set.
+        columns.put(
+            key,
+            new Structured.Component(
+                source.getName(),
+                source.getType(),
+                Dataset.Role.IDENTIFIER,
+                source.getNullable(),
+                source.getValuedomain()));
       }
     }
 

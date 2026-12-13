@@ -96,8 +96,7 @@ public class VtlScriptEngine extends AbstractScriptEngine {
   /**
    * Convert a Token to Positioned.
    *
-   * @deprecated This method is no longer acceptable to compute time between versions.
-   *     <p>Use {@link VtlScriptEngine#toPositioned(Token)} instead.
+   * @deprecated Use {@link VtlScriptEngine#toPositioned(Token)} instead.
    */
   public static Positioned fromToken(Token token) {
     Positioned.Position position =
@@ -113,8 +112,7 @@ public class VtlScriptEngine extends AbstractScriptEngine {
   /**
    * Convert a ParseTree to Positioned.
    *
-   * @deprecated This method is no longer acceptable to compute time between versions.
-   *     <p>Use {@link VtlScriptEngine#toPositioned(ParseTree)} instead.
+   * @deprecated Use {@link VtlScriptEngine#toPositioned(ParseTree)} instead.
    */
   public static Positioned fromContext(ParseTree tree) {
     if (tree instanceof ParserRuleContext parserRuleContext) {

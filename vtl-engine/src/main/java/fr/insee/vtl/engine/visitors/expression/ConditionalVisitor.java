@@ -38,7 +38,7 @@ public class ConditionalVisitor extends VtlBaseVisitor<ResolvableExpression> {
           genericFunctionsVisitor.invokeFunction(
               "ifThenElse", List.of(conditionalExpr, thenExpression, elseExpression), position);
       Class<?> actualType = thenExpression.getType();
-      return new CastExpression(position, expression, actualType);
+      return new TypeCoercionExpression(position, expression, actualType);
     } catch (VtlScriptException e) {
       throw new VtlRuntimeException(e);
     }
@@ -60,19 +60,16 @@ public class ConditionalVisitor extends VtlBaseVisitor<ResolvableExpression> {
       List<ResolvableExpression> thenExpressions =
           thenExprs.stream().map(exprVisitor::visit).collect(Collectors.toList());
       ResolvableExpression elseExpression = exprVisitor.visit(exprs.get(exprs.size() - 1));
-      List<ResolvableExpression> forTypeCheck = (new ArrayList<>(thenExpressions));
+      List<ResolvableExpression> forTypeCheck = new ArrayList<>(thenExpressions);
       forTypeCheck.add(elseExpression);
       if (!hasSameTypeOrNull(forTypeCheck)) {
-        try {
-          throw new InvalidTypeException(
-              forTypeCheck.get(0).getClass(), Boolean.class, fromContext(ctx.expr(0)));
-        } catch (InvalidTypeException e) {
-          throw new RuntimeException(e);
-        }
+        throw new VtlRuntimeException(
+            new InvalidTypeException(
+                forTypeCheck.get(0).getType(), elseExpression.getType(), fromContext(ctx.expr(0))));
       }
 
       Class<?> outputType = elseExpression.getType();
-      return new CastExpression(
+      return new TypeCoercionExpression(
           pos,
           caseToIfIt(
               whenExpressions.listIterator(), thenExpressions.listIterator(), elseExpression),
@@ -116,11 +113,15 @@ public class ConditionalVisitor extends VtlBaseVisitor<ResolvableExpression> {
     }
   }
 
-  static class CastExpression extends ResolvableExpression {
+  /**
+   * Runtime Java coercion after if/case (not VTL {@code cast}). Named apart from {@code
+   * fr.insee.vtl.engine.expressions.CastExpression}.
+   */
+  static final class TypeCoercionExpression extends ResolvableExpression {
     private final Class<?> type;
     private final ResolvableExpression expression;
 
-    CastExpression(Positioned pos, ResolvableExpression expression, Class<?> type) {
+    TypeCoercionExpression(Positioned pos, ResolvableExpression expression, Class<?> type) {
       super(pos);
       this.type = type;
       this.expression = expression;

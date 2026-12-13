@@ -37,11 +37,13 @@ public final class JoinExecutor {
     var joinClause = ctx.joinClause();
     var operands = normalizeOperands(joinClause.joinClauseItem(), expressionVisitor);
     List<Component> keys = resolveJoinKeys(joinClause, operands);
-    return finalizeJoin(
-        engine,
-        mechanicalLeftJoin(engine, renameDuplicates(keys, operands, engine), keys),
-        keys,
-        operands);
+    DatasetExpression joined =
+        mechanicalLeftJoin(engine, renameDuplicates(keys, operands, engine), keys);
+    boolean hasBody = hasNonEmptyJoinBody(ctx);
+    joined =
+        JoinBodyExecutor.applyIfPresent(
+            joined, ctx, operands, engine, expressionVisitor.getScriptEngine());
+    return finalizeJoin(engine, joined, keys, operands, hasBody);
   }
 
   public static DatasetExpression innerJoin(
@@ -49,11 +51,13 @@ public final class JoinExecutor {
     var joinClause = ctx.joinClause();
     var operands = normalizeOperands(joinClause.joinClauseItem(), expressionVisitor);
     List<Component> keys = resolveJoinKeys(joinClause, operands);
-    return finalizeJoin(
-        engine,
-        mechanicalInnerJoin(engine, renameDuplicates(keys, operands, engine), keys),
-        keys,
-        operands);
+    DatasetExpression joined =
+        mechanicalInnerJoin(engine, renameDuplicates(keys, operands, engine), keys);
+    boolean hasBody = hasNonEmptyJoinBody(ctx);
+    joined =
+        JoinBodyExecutor.applyIfPresent(
+            joined, ctx, operands, engine, expressionVisitor.getScriptEngine());
+    return finalizeJoin(engine, joined, keys, operands, hasBody);
   }
 
   public static DatasetExpression fullJoin(
@@ -61,11 +65,13 @@ public final class JoinExecutor {
     var joinClause = ctx.joinClauseWithoutUsing();
     var operands = normalizeOperands(joinClause.joinClauseItem(), expressionVisitor);
     List<Component> keys = requireCommonIdentifiers(operands.values(), joinClause);
-    return finalizeJoin(
-        engine,
-        mechanicalFullJoin(engine, renameDuplicates(keys, operands, engine), keys),
-        keys,
-        operands);
+    DatasetExpression joined =
+        mechanicalFullJoin(engine, renameDuplicates(keys, operands, engine), keys);
+    boolean hasBody = hasNonEmptyJoinBody(ctx);
+    joined =
+        JoinBodyExecutor.applyIfPresent(
+            joined, ctx, operands, engine, expressionVisitor.getScriptEngine());
+    return finalizeJoin(engine, joined, keys, operands, hasBody);
   }
 
   public static DatasetExpression crossJoin(
@@ -74,7 +80,11 @@ public final class JoinExecutor {
     var operands = normalizeOperands(joinClause.joinClauseItem(), expressionVisitor);
     Map<String, DatasetExpression> renamed = renameDuplicates(List.of(), operands, engine);
     DatasetExpression joined = mechanicalCrossJoin(engine, renamed);
-    if (JoinResultColumnOrder.hasAliasedColumn(joined.getDataStructure())) {
+    boolean hasBody = hasNonEmptyJoinBody(ctx);
+    joined =
+        JoinBodyExecutor.applyIfPresent(
+            joined, ctx, operands, engine, expressionVisitor.getScriptEngine());
+    if (!hasBody && JoinResultColumnOrder.hasAliasedColumn(joined.getDataStructure())) {
       List<DataStructure> structures =
           renamed.values().stream().map(DatasetExpression::getDataStructure).toList();
       if (structures.size() == 2) {
@@ -83,7 +93,21 @@ public final class JoinExecutor {
       }
       return joined;
     }
-    return finalizeJoin(engine, joined, List.of(), operands);
+    return finalizeJoin(engine, joined, List.of(), operands, hasBody);
+  }
+
+  /** Grammar always parses {@code joinBody}; treat as present only if a clause exists. */
+  private static boolean hasNonEmptyJoinBody(VtlParser.JoinExprContext ctx) {
+    VtlParser.JoinBodyContext body = ctx.joinBody();
+    if (body == null) {
+      return false;
+    }
+    return body.filterClause() != null
+        || body.calcClause() != null
+        || body.joinApplyClause() != null
+        || body.aggrClause() != null
+        || body.keepOrDropClause() != null
+        || body.renameClause() != null;
   }
 
   public static DatasetExpression innerJoinInferringKeys(
@@ -117,12 +141,40 @@ public final class JoinExecutor {
       ProcessingEngine engine,
       DatasetExpression joined,
       List<Component> keys,
-      LinkedHashMap<String, DatasetExpression> operands) {
-    List<DataStructure> operandStructures =
-        operands.values().stream().map(DatasetExpression::getDataStructure).toList();
-    List<String> columnOrder =
-        JoinResultColumnOrder.compute(joined.getDataStructure(), keys, operandStructures);
+      LinkedHashMap<String, DatasetExpression> operands,
+      boolean preserveBodyColumnOrder) {
+    List<String> columnOrder;
+    if (preserveBodyColumnOrder) {
+      columnOrder = bareNamesInStructureOrder(joined.getDataStructure());
+    } else {
+      List<DataStructure> operandStructures =
+          operands.values().stream().map(DatasetExpression::getDataStructure).toList();
+      columnOrder =
+          JoinResultColumnOrder.compute(joined.getDataStructure(), keys, operandStructures);
+    }
     return JoinFinalization.apply(engine, joined, columnOrder);
+  }
+
+  /**
+   * Distinct bare names after a join body: identifiers first (virtual-DS order among themselves),
+   * then other components — matches cross_join + rename examples in the RM.
+   */
+  private static List<String> bareNamesInStructureOrder(DataStructure structure) {
+    List<String> identifiers = new ArrayList<>();
+    List<String> others = new ArrayList<>();
+    for (Component component : structure.componentsInOrder()) {
+      String bare = JoinColumnNames.stripJoinAlias(component.getName());
+      if (component.isIdentifier()) {
+        if (!identifiers.contains(bare)) {
+          identifiers.add(bare);
+        }
+      } else if (!others.contains(bare) && !identifiers.contains(bare)) {
+        others.add(bare);
+      }
+    }
+    List<String> order = new ArrayList<>(identifiers);
+    order.addAll(others);
+    return order;
   }
 
   private static List<Component> inferredJoinKeys(Map<String, DatasetExpression> datasets) {

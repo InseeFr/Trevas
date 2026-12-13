@@ -12,7 +12,7 @@ To avoid that collision, Trevas splits parser construction into two Maven module
 
 1. **`vtl-antlr`** — shades and relocates the ANTLR 4 runtime into Trevas-owned packages.
 2. **`vtl-parser`** — generates the VTL grammar classes and rewrites their imports to use the shaded runtime.
-3. **All other modules** (`vtl-model`, `vtl-engine`, Spark integrations, …) — depend on `vtl-parser` (and therefore on `vtl-antlr` transitively) and can be built once the parser stack is installed.
+3. **Downstream modules** — once the parser stack is installed: `vtl-engine` depends on `vtl-parser` (+ `vtl-model`); `vtl-spark` / `vtl-spark4` depend on `vtl-model` only at compile time (`vtl-engine` is test-scoped). `vtl-model` does **not** depend on the parser.
 
 ## Why shade the ANTLR runtime?
 
@@ -51,23 +51,23 @@ Build steps inside `vtl-parser`:
 2. **Import rewrite** (`maven-antrun-plugin`, `process-sources`): every `org.antlr.v4` reference in generated sources is replaced with `fr.insee.vtl.antlr`, so compiled classes already point at the shaded runtime.
 3. **Compile** and package the parser module.
 
-`vtl-engine` and other modules only need a normal dependency on `vtl-parser`; they do not run the shade step themselves.
+`vtl-engine` needs a normal dependency on `vtl-parser`; it does not run the shade step itself. Spark PE modules consume `vtl-model` contracts, not the parser.
 
 ## Build choreography
 
 Maven reactor order in the parent POM is intentional:
 
 ```text
-vtl-antlr  →  vtl-parser  →  vtl-model, vtl-engine, vtl-spark, …
+vtl-antlr → vtl-parser → vtl-model → vtl-engine → vtl-spark / …
 ```
 
 ```mermaid
 flowchart LR
-  A[vtl-antlr<br/>shade + install] --> B[vtl-parser<br/>generate + compile]
-  B --> C[vtl-model]
+  A["vtl-antlr<br/>shade + install"] --> B["vtl-parser<br/>generate + compile"]
   B --> D[vtl-engine]
-  D --> E[vtl-spark / vtl-spark4]
-  D --> F[other modules]
+  C[vtl-model] --> D
+  C --> E["vtl-spark / vtl-spark4"]
+  D -.->|"test scope only"| E
 ```
 
 ### Full reactor (typical local build)

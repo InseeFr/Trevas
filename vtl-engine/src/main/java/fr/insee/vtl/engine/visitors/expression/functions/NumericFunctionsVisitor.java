@@ -55,12 +55,13 @@ public class NumericFunctionsVisitor extends VtlBaseVisitor<ResolvableExpression
       VtlParser.UnaryWithOptionalNumericContext ctx) {
     try {
       var pos = fromContext(ctx);
+      ResolvableExpression operand = exprVisitor.visit(ctx.expr());
+      // Omitted / "_" numDigit => integer result (one-arg round/trunc). Explicit digits => number.
+      boolean digitsOmitted = ctx.optionalExpr() == null || ctx.optionalExpr().OPTIONAL() != null;
       List<ResolvableExpression> parameters =
-          List.of(
-              exprVisitor.visit(ctx.expr()),
-              ctx.optionalExpr() == null
-                  ? ResolvableExpression.withType(Long.class).withPosition(pos).using(c -> 0L)
-                  : exprVisitor.visit(ctx.optionalExpr()));
+          digitsOmitted
+              ? List.of(operand)
+              : List.of(operand, exprVisitor.visit(ctx.optionalExpr().expr()));
       return switch (ctx.op.getType()) {
         case VtlParser.ROUND ->
             genericFunctionsVisitor.invokeFunction("round", parameters, fromContext(ctx));

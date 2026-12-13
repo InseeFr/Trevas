@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import fr.insee.vtl.engine.exceptions.FunctionNotFoundException;
+import fr.insee.vtl.engine.exceptions.InvalidArgumentException;
 import fr.insee.vtl.engine.samples.DatasetSamples;
 import fr.insee.vtl.model.Dataset;
 import java.util.Map;
@@ -135,6 +136,15 @@ public class StringFunctionsTest {
             Map.of("id", "Nico", "string1", "ico", "string2", ""),
             Map.of("id", "Franck", "string1", "ranc", "string2", ""));
     assertThat(((Dataset) res).getDataStructure().get("string1").getType()).isEqualTo(String.class);
+
+    // #327: mixed measures (string + number) are invalid for dataset substr — clear error, not
+    // FunctionNotFoundException('substr(Double, …)').
+    context.setAttribute("dsMixed", DatasetSamples.ds1, ScriptContext.ENGINE_SCOPE);
+    assertThatThrownBy(() -> engine.eval("bad := substr(dsMixed[keep string1, double1], 1, 2);"))
+        .isInstanceOf(InvalidArgumentException.class)
+        .hasMessageContaining("cannot apply 'substr'")
+        .hasMessageContaining("double1")
+        .hasMessageContaining("Double");
   }
 
   @Test

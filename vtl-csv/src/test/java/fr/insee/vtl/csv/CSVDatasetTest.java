@@ -33,7 +33,7 @@ class CSVDatasetTest {
   }
 
   @Test
-  void loadsTimePeriodAsLexicalStringAndDateAsInstant() throws IOException {
+  void loadsTimePeriodAsIntervalAndDateAsInstant() throws IOException {
     var structure =
         new DataStructure(
             List.of(
@@ -47,7 +47,10 @@ class CSVDatasetTest {
             CsvPreference.STANDARD_PREFERENCE);
 
     var row = dataset.getDataAsMap().get(0);
-    assertThat(row.get("Id_1")).isEqualTo("2010");
+    assertThat(row.get("Id_1"))
+        .isEqualTo(
+            Interval.of(
+                Instant.parse("2010-01-01T00:00:00Z"), Instant.parse("2011-01-01T00:00:00Z")));
     assertThat(row.get("Me_1")).isEqualTo(Instant.parse("2019-01-01T00:00:00Z"));
     assertThat(row.get("Me_2")).isEqualTo(2L);
   }

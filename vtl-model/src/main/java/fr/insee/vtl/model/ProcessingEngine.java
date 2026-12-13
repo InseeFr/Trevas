@@ -60,6 +60,31 @@ public interface ProcessingEngine {
   DatasetExpression executeUnion(List<DatasetExpression> datasets, List<String> dedupeOnColumns);
 
   /**
+   * Keep left-most Data Points whose identifier key exists in every other operand.
+   *
+   * @param idColumns identifier column names used as the membership key
+   */
+  DatasetExpression executeIntersect(List<DatasetExpression> datasets, List<String> idColumns);
+
+  /**
+   * Keep Data Points of {@code left} whose identifier key is absent from {@code right}.
+   *
+   * @param idColumns identifier column names used as the membership key
+   */
+  DatasetExpression executeSetDiff(
+      DatasetExpression left, DatasetExpression right, List<String> idColumns);
+
+  /**
+   * Build {@code exists_in} result: left identifiers + {@code bool_var}, optionally filtered by
+   * retain.
+   *
+   * @param commonIdColumns identifier names shared for the membership test
+   * @param retain {@code null}/{@code "all"} keep all rows; {@code "true"}/{@code "false"} filter
+   */
+  DatasetExpression executeExistsIn(
+      DatasetExpression left, DatasetExpression right, List<String> commonIdColumns, String retain);
+
+  /**
    * Execute an aggregate transformations on the dataset expression.
    *
    * <p>Produces grouped rows and aggregated column values only. VTL roles and attribute propagation

@@ -18,10 +18,15 @@ import org.supercsv.prefs.CsvPreference;
 import org.threeten.extra.Interval;
 import org.threeten.extra.PeriodDuration;
 
+/** In-memory {@link fr.insee.vtl.model.Dataset} loaded from a CSV reader and a known structure. */
 public class CSVDataset implements Dataset {
 
   private final DataStructure structure;
   private final CsvMapReader csvReader;
+
+  /** CSV header as written in the file (column order may differ from JSON structure order). */
+  private final String[] csvHeader;
+
   private ArrayList<DataPoint> data;
 
   public CSVDataset(DataStructure structure, Reader csv) throws IOException {
@@ -32,16 +37,15 @@ public class CSVDataset implements Dataset {
       throws IOException {
     this.structure = structure;
     this.csvReader = new CsvMapReader(csv, csvPreference);
-    var columns = this.csvReader.getHeader(true);
-    if (!this.structure.keySet().containsAll(List.of(columns))) {
+    this.csvHeader = this.csvReader.getHeader(true);
+    if (!this.structure.keySet().containsAll(List.of(this.csvHeader))) {
       throw new RuntimeException("missing columns in CSV");
     }
   }
 
-  private CellProcessor[] getProcessors() {
+  private CellProcessor[] getProcessors(String[] header) {
     List<CellProcessor> processors = new ArrayList<>();
-    for (String name : this.getColumnNames()) {
-      // Find a valid processor for each type.
+    for (String name : header) {
       processors.add(getProcessor(this.structure.get(name).getType()));
     }
     return processors.toArray(new CellProcessor[] {});
@@ -60,19 +64,15 @@ public class CSVDataset implements Dataset {
       return new Optional(new ParseInstant());
     } else if (LocalDate.class.equals(type)) {
       return new Optional(new ParseLocalDate());
-    } else if (Interval.class.equals(type)
-        || OffsetDateTime.class.equals(type)
-        || PeriodDuration.class.equals(type)) {
-      // TCK TimePeriod / Time / Duration often use SDMX lexical codes ("2010", "2010Q1",
-      // "2010M1/2010M12", "A"). Keep the lexical form; Spark maps these types to StringType.
-      return new Optional();
+    } else if (Interval.class.equals(type)) {
+      return new Optional(new ParseInterval());
+    } else if (PeriodDuration.class.equals(type)) {
+      return new Optional(new ParsePeriodDuration());
+    } else if (OffsetDateTime.class.equals(type)) {
+      return new Optional(new ParseOffsetDateTime());
     } else {
       throw new UnsupportedOperationException("unsupported type " + type);
     }
-  }
-
-  private String[] getNameMapping() {
-    return this.getColumnNames().toArray(new String[] {});
   }
 
   @Override
@@ -80,10 +80,9 @@ public class CSVDataset implements Dataset {
     if (this.data == null) {
       this.data = new ArrayList<>();
       try {
-        var header = getNameMapping();
-        var processors = getProcessors();
+        var processors = getProcessors(this.csvHeader);
         Map<String, Object> datum;
-        while ((datum = this.csvReader.read(header, processors)) != null) {
+        while ((datum = this.csvReader.read(this.csvHeader, processors)) != null) {
           this.data.add(new DataPoint(this.structure, datum));
         }
       } catch (IOException e) {
@@ -91,7 +90,7 @@ public class CSVDataset implements Dataset {
         throw new RuntimeException(e);
       }
     }
-    return data;
+    return this.data;
   }
 
   @Override

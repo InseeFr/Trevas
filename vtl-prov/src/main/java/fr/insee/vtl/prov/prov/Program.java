@@ -2,7 +2,11 @@ package fr.insee.vtl.prov.prov;
 
 import java.util.LinkedHashSet;
 
-/* Filled thanks to listener, except for dataframInstances */
+/**
+ * Provenance graph root for a VTL program.
+ *
+ * <p>Filled by the provenance listener, except for dataframe instances.
+ */
 public class Program {
 
   String id;

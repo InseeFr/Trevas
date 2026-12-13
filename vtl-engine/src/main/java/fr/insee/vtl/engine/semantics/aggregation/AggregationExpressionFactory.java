@@ -17,38 +17,87 @@ public final class AggregationExpressionFactory {
 
   public static AggregationExpression fromAggrDataset(
       VtlParser.AggrDatasetContext groupFunctionCtx, ResolvableExpression expression) {
-    if (groupFunctionCtx.SUM() != null) {
-      return AggregationExpression.sum(assertNumber(expression, groupFunctionCtx.expr()));
+    return fromOp(
+        groupFunctionCtx.SUM() != null,
+        groupFunctionCtx.AVG() != null,
+        groupFunctionCtx.COUNT() != null,
+        groupFunctionCtx.MAX() != null,
+        groupFunctionCtx.MIN() != null,
+        groupFunctionCtx.MEDIAN() != null,
+        groupFunctionCtx.STDDEV_POP() != null,
+        groupFunctionCtx.STDDEV_SAMP() != null,
+        groupFunctionCtx.VAR_POP() != null,
+        groupFunctionCtx.VAR_SAMP() != null,
+        expression,
+        groupFunctionCtx.expr(),
+        groupFunctionCtx);
+  }
+
+  /** Aggregation clause form {@code Me := sum(x)} ({@link VtlParser.AggrCompContext}). */
+  public static AggregationExpression fromAggrComp(
+      VtlParser.AggrCompContext aggrCompCtx, ResolvableExpression expression) {
+    return fromOp(
+        aggrCompCtx.SUM() != null,
+        aggrCompCtx.AVG() != null,
+        aggrCompCtx.COUNT() != null,
+        aggrCompCtx.MAX() != null,
+        aggrCompCtx.MIN() != null,
+        aggrCompCtx.MEDIAN() != null,
+        aggrCompCtx.STDDEV_POP() != null,
+        aggrCompCtx.STDDEV_SAMP() != null,
+        aggrCompCtx.VAR_POP() != null,
+        aggrCompCtx.VAR_SAMP() != null,
+        expression,
+        aggrCompCtx.expr(),
+        aggrCompCtx);
+  }
+
+  private static AggregationExpression fromOp(
+      boolean sum,
+      boolean avg,
+      boolean count,
+      boolean max,
+      boolean min,
+      boolean median,
+      boolean stdDevPop,
+      boolean stdDevSamp,
+      boolean varPop,
+      boolean varSamp,
+      ResolvableExpression expression,
+      VtlParser.ExprContext exprCtx,
+      fr.insee.vtl.antlr.runtime.tree.ParseTree positionCtx) {
+    if (sum) {
+      return AggregationExpression.sum(assertNumber(expression, exprCtx));
     }
-    if (groupFunctionCtx.AVG() != null) {
-      return AggregationExpression.avg(assertNumber(expression, groupFunctionCtx.expr()));
+    if (avg) {
+      return AggregationExpression.avg(assertNumber(expression, exprCtx));
     }
-    if (groupFunctionCtx.COUNT() != null) {
+    if (count) {
       return AggregationExpression.count();
     }
-    if (groupFunctionCtx.MAX() != null) {
-      return AggregationExpression.max(assertBasicScalarType(expression, groupFunctionCtx.expr()));
+    if (max) {
+      return AggregationExpression.max(assertBasicScalarType(expression, exprCtx));
     }
-    if (groupFunctionCtx.MIN() != null) {
-      return AggregationExpression.min(assertBasicScalarType(expression, groupFunctionCtx.expr()));
+    if (min) {
+      return AggregationExpression.min(assertBasicScalarType(expression, exprCtx));
     }
-    if (groupFunctionCtx.MEDIAN() != null) {
-      return AggregationExpression.median(assertNumber(expression, groupFunctionCtx.expr()));
+    if (median) {
+      return AggregationExpression.median(assertNumber(expression, exprCtx));
     }
-    if (groupFunctionCtx.STDDEV_POP() != null) {
-      return AggregationExpression.stdDevPop(assertNumber(expression, groupFunctionCtx.expr()));
+    if (stdDevPop) {
+      return AggregationExpression.stdDevPop(assertNumber(expression, exprCtx));
     }
-    if (groupFunctionCtx.STDDEV_SAMP() != null) {
-      return AggregationExpression.stdDevSamp(assertNumber(expression, groupFunctionCtx.expr()));
+    if (stdDevSamp) {
+      return AggregationExpression.stdDevSamp(assertNumber(expression, exprCtx));
     }
-    if (groupFunctionCtx.VAR_POP() != null) {
-      return AggregationExpression.varPop(assertNumber(expression, groupFunctionCtx.expr()));
+    if (varPop) {
+      return AggregationExpression.varPop(assertNumber(expression, exprCtx));
     }
-    if (groupFunctionCtx.VAR_SAMP() != null) {
-      return AggregationExpression.varSamp(assertNumber(expression, groupFunctionCtx.expr()));
+    if (varSamp) {
+      return AggregationExpression.varSamp(assertNumber(expression, exprCtx));
     }
     throw new VtlRuntimeException(
-        new VtlScriptException("not implemented", fromContext(groupFunctionCtx)));
+        new VtlScriptException("not implemented", fromContext(positionCtx)));
   }
 
   public static AggregationExpression countRows() {

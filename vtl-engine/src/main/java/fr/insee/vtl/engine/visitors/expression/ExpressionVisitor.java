@@ -5,11 +5,11 @@ import static fr.insee.vtl.engine.VtlScriptEngine.fromContext;
 import fr.insee.vtl.engine.VtlScriptEngine;
 import fr.insee.vtl.engine.exceptions.UnimplementedException;
 import fr.insee.vtl.engine.exceptions.VtlRuntimeException;
+import fr.insee.vtl.engine.semantics.hierarchy.HierarchyExecutor;
 import fr.insee.vtl.engine.visitors.ClauseVisitor;
 import fr.insee.vtl.engine.visitors.expression.functions.AggregateFunctionsVisitor;
 import fr.insee.vtl.engine.visitors.expression.functions.AnalyticFunctionsVisitor;
 import fr.insee.vtl.engine.visitors.expression.functions.ComparisonFunctionsVisitor;
-import fr.insee.vtl.engine.visitors.expression.functions.DistanceFunctionsVisitor;
 import fr.insee.vtl.engine.visitors.expression.functions.GenericFunctionsVisitor;
 import fr.insee.vtl.engine.visitors.expression.functions.JoinFunctionsVisitor;
 import fr.insee.vtl.engine.visitors.expression.functions.MembershipFunctionsVisitor;
@@ -51,7 +51,6 @@ public class ExpressionVisitor extends VtlBaseVisitor<ResolvableExpression> {
   private final MembershipFunctionsVisitor membershipFunctionsVisitor;
   private final JoinFunctionsVisitor joinFunctionsVisitor;
   private final GenericFunctionsVisitor genericFunctionsVisitor;
-  private final DistanceFunctionsVisitor distanceFunctionsVisitor;
   private final TimeFunctionsVisitor timeFunctionsVisitor;
   private final ValidationFunctionsVisitor validationFunctionsVisitor;
   private final AggregateFunctionsVisitor aggregateFunctionsVisitor;
@@ -80,12 +79,12 @@ public class ExpressionVisitor extends VtlBaseVisitor<ResolvableExpression> {
     comparisonVisitor = new ComparisonVisitor(this, genericFunctionsVisitor);
     conditionalVisitor = new ConditionalVisitor(this, genericFunctionsVisitor);
     stringFunctionsVisitor = new StringFunctionsVisitor(this, genericFunctionsVisitor);
-    comparisonFunctionsVisitor = new ComparisonFunctionsVisitor(this, genericFunctionsVisitor);
+    comparisonFunctionsVisitor =
+        new ComparisonFunctionsVisitor(this, genericFunctionsVisitor, processingEngine);
     setFunctionsVisitor = new SetFunctionsVisitor(this, processingEngine);
     membershipFunctionsVisitor = new MembershipFunctionsVisitor(this, processingEngine);
     joinFunctionsVisitor = new JoinFunctionsVisitor(this, processingEngine);
     numericFunctionsVisitor = new NumericFunctionsVisitor(this, genericFunctionsVisitor);
-    distanceFunctionsVisitor = new DistanceFunctionsVisitor(this, genericFunctionsVisitor);
     timeFunctionsVisitor =
         new TimeFunctionsVisitor(genericFunctionsVisitor, this, processingEngine);
     validationFunctionsVisitor = new ValidationFunctionsVisitor(this, processingEngine, engine);
@@ -315,18 +314,6 @@ public class ExpressionVisitor extends VtlBaseVisitor<ResolvableExpression> {
   }
 
   /**
-   * Visits expressions involving distance functions.
-   *
-   * @param ctx The scripting context for the expression.
-   * @return A <code>ResolvableExpression</code> resolving to the result of the distance function.
-   * @see DistanceFunctionsVisitor
-   */
-  @Override
-  public ResolvableExpression visitDistanceFunctions(VtlParser.DistanceFunctionsContext ctx) {
-    return distanceFunctionsVisitor.visit(ctx.distanceOperators());
-  }
-
-  /**
    * Visits expressions involving time functions.
    *
    * @param ctx The scripting context for the expression.
@@ -351,6 +338,16 @@ public class ExpressionVisitor extends VtlBaseVisitor<ResolvableExpression> {
   }
 
   /**
+   * Visits hierarchical aggregation ({@code hierarchy}).
+   *
+   * @see HierarchyExecutor
+   */
+  @Override
+  public ResolvableExpression visitHierarchyFunctions(VtlParser.HierarchyFunctionsContext ctx) {
+    return HierarchyExecutor.hierarchy(ctx.hierarchyOperators(), this, engine);
+  }
+
+  /**
    * Dataset-level aggregate invocation ({@code sum(DS group by …)}, etc.).
    *
    * @see AggregateFunctionsVisitor
@@ -366,8 +363,8 @@ public class ExpressionVisitor extends VtlBaseVisitor<ResolvableExpression> {
   }
 
   @Override
-  public ResolvableExpression visitCountAggr(VtlParser.CountAggrContext ctx) {
-    return aggregateFunctionsVisitor.visitCountAggr(ctx);
+  public ResolvableExpression visitCountAggrComp(VtlParser.CountAggrCompContext ctx) {
+    return aggregateFunctionsVisitor.visitCountAggrComp(ctx);
   }
 
   /**
@@ -416,6 +413,11 @@ public class ExpressionVisitor extends VtlBaseVisitor<ResolvableExpression> {
   /** Binding visible while visiting expressions (UDO formals, clause scopes, etc.). */
   public Object lookupBinding(String name) {
     return context.get(name);
+  }
+
+  /** Script engine used for scalar / dataset function dispatch. */
+  public VtlScriptEngine getScriptEngine() {
+    return engine;
   }
 
   @Override

@@ -23,7 +23,7 @@ public final class AggrClauseExecutor {
 
     var aggregationsWithExpressions =
         ctx.aggregateClause().aggrFunctionClause().stream()
-            .filter(agg -> agg.aggrOperatorsGrouping() instanceof VtlParser.AggrDatasetContext)
+            .filter(agg -> agg.aggrOperators() instanceof VtlParser.AggrCompContext)
             .toList();
 
     Map<String, ResolvableExpression> expressions =
@@ -33,7 +33,7 @@ public final class AggrClauseExecutor {
                     agg -> VtlParseTrees.componentName(agg.componentID()),
                     agg ->
                         componentExpressionVisitor.visit(
-                            ((VtlParser.AggrDatasetContext) agg.aggrOperatorsGrouping()).expr()),
+                            ((VtlParser.AggrCompContext) agg.aggrOperators()).expr()),
                     (a, b) -> b,
                     LinkedHashMap::new));
 
@@ -54,7 +54,7 @@ public final class AggrClauseExecutor {
             .collect(
                 Collectors.toMap(
                     agg -> VtlParseTrees.componentName(agg.componentID()),
-                    agg -> VtlParseTrees.sourceText(agg.aggrOperatorsGrouping()),
+                    agg -> VtlParseTrees.sourceText(agg.aggrOperators()),
                     (a, b) -> b,
                     LinkedHashMap::new));
 
@@ -69,6 +69,13 @@ public final class AggrClauseExecutor {
         AggregationCollectors.fromAggrClause(
             ctx, grouping.dataset().getDataStructure(), fromContext(ctx));
 
+    HavingPlanner.Plan havingPlan =
+        HavingPlanner.plan(ctx.havingClause(), grouping.dataset().getDataStructure(), collectorMap);
+    if (!havingPlan.extraCollectors().isEmpty()) {
+      collectorMap = new LinkedHashMap<>(collectorMap);
+      collectorMap.putAll(havingPlan.extraCollectors());
+    }
+
     AggregationViralPropagation viralPropagation =
         grouping.groupByKeys().isEmpty()
             ? AggregationViralPropagation.INVOCATION_GLOBAL
@@ -79,8 +86,11 @@ public final class AggrClauseExecutor {
             grouping.groupByKeys(),
             collectorMap,
             viralPropagation);
-    return AggregationResults.withStructure(
-        processingEngine.executeAggr(grouping.dataset(), grouping.groupByKeys(), plan.collectors()),
-        plan.structure());
+    DatasetExpression aggregated =
+        AggregationResults.withStructure(
+            processingEngine.executeAggr(
+                grouping.dataset(), grouping.groupByKeys(), plan.collectors()),
+            plan.structure());
+    return HavingPlanner.apply(aggregated, havingPlan, processingEngine);
   }
 }

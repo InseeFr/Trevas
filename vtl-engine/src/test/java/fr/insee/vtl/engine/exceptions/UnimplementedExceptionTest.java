@@ -1,38 +1,24 @@
 package fr.insee.vtl.engine.exceptions;
 
-import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThat;
 
-import fr.insee.vtl.model.Dataset;
-import fr.insee.vtl.model.InMemoryDataset;
-import fr.insee.vtl.model.Structured;
-import java.util.List;
-import javax.script.ScriptContext;
-import javax.script.ScriptEngine;
-import javax.script.ScriptEngineManager;
-import javax.script.SimpleBindings;
+import fr.insee.vtl.model.Positioned;
+import fr.insee.vtl.model.exceptions.VtlScriptException;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Unit coverage for {@link UnimplementedException}. Analytic ops such as {@code first_value} are
+ * implemented in-memory; this no longer asserts they throw.
+ */
 public class UnimplementedExceptionTest {
 
   @Test
-  public void testSimple() {
-    String vtlExpression = "a := first_value(ds over());";
-    Dataset ds =
-        new InMemoryDataset(
-            List.of(List.of(1L, 31L)),
-            List.of(
-                new Structured.Component("ID", Long.class, Dataset.Role.IDENTIFIER),
-                new Structured.Component("FOO", Long.class, Dataset.Role.MEASURE)));
-    SimpleBindings bindings = new SimpleBindings();
-    bindings.put("ds", ds);
-
-    ScriptEngine engine = new ScriptEngineManager().getEngineByName("vtl");
-    engine.setBindings(bindings, ScriptContext.ENGINE_SCOPE);
-
-    assertThatThrownBy(
-            () -> {
-              engine.eval(vtlExpression);
-            })
-        .isInstanceOf(UnsupportedOperationException.class);
+  public void messageAndPosition() {
+    Positioned.Position pos = new Positioned.Position("test", 1, 2, 3, 4);
+    Positioned located = () -> pos;
+    UnimplementedException ex = new UnimplementedException("pivot", located);
+    assertThat(ex).isInstanceOf(VtlScriptException.class);
+    assertThat(ex).hasMessageContaining("pivot");
+    assertThat(ex.getPosition()).isEqualTo(pos);
   }
 }

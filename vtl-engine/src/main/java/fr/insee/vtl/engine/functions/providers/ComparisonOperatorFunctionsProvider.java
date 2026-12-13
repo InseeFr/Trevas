@@ -6,6 +6,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
+/** Native comparison operators ({@code =}, {@code <>}, {@code <}, {@code >}, …). */
 public final class ComparisonOperatorFunctionsProvider {
 
   private static Integer compare(Object left, Object right) throws Exception {
@@ -31,6 +32,13 @@ public final class ComparisonOperatorFunctionsProvider {
   }
 
   public static Boolean isEqual(Object left, Object right) throws Exception {
+    if (left == null || right == null) {
+      return null;
+    }
+    // PeriodDuration / Interval are equality-comparable but not Comparable.
+    if (left.getClass().equals(right.getClass()) && !(left instanceof Comparable)) {
+      return java.util.Objects.equals(left, right);
+    }
     Integer result = compare(left, right);
     if (result == null) {
       return null;
@@ -39,11 +47,8 @@ public final class ComparisonOperatorFunctionsProvider {
   }
 
   public static Boolean isNotEqual(Object left, Object right) throws Exception {
-    Integer result = compare(left, right);
-    if (result == null) {
-      return null;
-    }
-    return result != 0;
+    Boolean eq = isEqual(left, right);
+    return eq == null ? null : !eq;
   }
 
   public static Boolean isLessThan(Object left, Object right) throws Exception {

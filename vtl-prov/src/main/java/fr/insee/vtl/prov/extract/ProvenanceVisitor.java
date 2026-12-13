@@ -4,7 +4,7 @@ import fr.insee.vtl.antlr.runtime.CharStream;
 import fr.insee.vtl.antlr.runtime.ParserRuleContext;
 import fr.insee.vtl.antlr.runtime.Token;
 import fr.insee.vtl.antlr.runtime.misc.Interval;
-import fr.insee.vtl.engine.utils.DefaultMeasureNames;
+import fr.insee.vtl.model.DefaultMeasureNames;
 import fr.insee.vtl.model.Structured.Component;
 import fr.insee.vtl.model.Structured.DataStructure;
 import fr.insee.vtl.parser.VtlBaseVisitor;
@@ -207,7 +207,7 @@ final class ProvenanceVisitor extends SupportCheckVisitor {
         String exprId = nextExprId();
         addExpression(exprId, text(ctx), srcId, Set.of(measure.getName()), Set.of(), null);
         aggrExprs.put(measure.getName(), exprId);
-        aggrTypes.put(measure.getName(), measure.getType());
+        aggrTypes.put(measure.getName(), aggregateResultType(ctx.op.getType(), measure.getType()));
       }
     }
     if (aggrExprs.isEmpty()) {
@@ -231,7 +231,7 @@ final class ProvenanceVisitor extends SupportCheckVisitor {
   }
 
   @Override
-  public Void visitCountAggr(VtlParser.CountAggrContext ctx) {
+  public Void visitCountAggrComp(VtlParser.CountAggrCompContext ctx) {
     throw unsupported("functions");
   }
 
@@ -341,10 +341,11 @@ final class ProvenanceVisitor extends SupportCheckVisitor {
         String formal = udo.params().get(i);
         VtlParser.ParameterContext arg = i < args.size() ? args.get(i) : null;
         if (udo.datasetParams().contains(formal)) {
-          if (arg == null || arg.varID() == null) {
+          String argName = ParameterExprs.asVarId(arg);
+          if (argName == null) {
             throw unsupported("functions");
           }
-          String versioned = versions.get(arg.varID().getText());
+          String versioned = versions.get(argName);
           if (versioned == null || !structures.containsKey(versioned)) {
             throw unsupported("functions");
           }
@@ -377,10 +378,11 @@ final class ProvenanceVisitor extends SupportCheckVisitor {
       if (parameter.OPTIONAL() != null) {
         throw unsupported("functions");
       }
-      if (parameter.varID() == null) {
+      String argName = ParameterExprs.asVarId(parameter);
+      if (argName == null) {
         continue;
       }
-      String versioned = versions.get(parameter.varID().getText());
+      String versioned = versions.get(argName);
       if (versioned != null && structures.containsKey(versioned)) {
         operands.add(versioned);
       }
@@ -578,11 +580,6 @@ final class ProvenanceVisitor extends SupportCheckVisitor {
   }
 
   @Override
-  public Void visitLevenshteinAtom(VtlParser.LevenshteinAtomContext ctx) {
-    return componentWise("levenshtein", ctx.left, ctx.right);
-  }
-
-  @Override
   public Void visitCastExprDataset(VtlParser.CastExprDatasetContext ctx) {
     return componentWise("cast", ctx.expr());
   }
@@ -749,9 +746,6 @@ final class ProvenanceVisitor extends SupportCheckVisitor {
     if (clause.pivotOrUnpivotClause() != null) {
       return applyPivot(srcId, clause.pivotOrUnpivotClause());
     }
-    if (clause.customPivotClause() != null) {
-      return applyCustomPivot(srcId, clause.customPivotClause());
-    }
     throw unsupported("clause");
   }
 
@@ -843,29 +837,6 @@ final class ProvenanceVisitor extends SupportCheckVisitor {
     }
     pending = new Pivot(srcId, idComponent, measureComponent, pivoted, "pivot");
     return null;
-  }
-
-  private Void applyCustomPivot(String srcId, VtlParser.CustomPivotClauseContext custom) {
-    String idComponent = custom.id_.getText();
-    String measureComponent = custom.mea.getText();
-    List<String> pivoted = new ArrayList<>();
-    for (VtlParser.ConstantContext constant : custom.constant()) {
-      pivoted.add(stripConstant(constant.getText()));
-    }
-    if (pivoted.isEmpty()) {
-      throw unsupported("clause");
-    }
-    pending = new Pivot(srcId, idComponent, measureComponent, pivoted, "customPivot");
-    return null;
-  }
-
-  private static String stripConstant(String raw) {
-    if (raw.length() >= 2
-        && ((raw.startsWith("\"") && raw.endsWith("\""))
-            || (raw.startsWith("'") && raw.endsWith("'")))) {
-      return raw.substring(1, raw.length() - 1);
-    }
-    return raw;
   }
 
   /**
@@ -961,19 +932,22 @@ final class ProvenanceVisitor extends SupportCheckVisitor {
     Map<String, Class<?>> aggrTypes = new LinkedHashMap<>();
     for (VtlParser.AggrFunctionClauseContext item : aggr.aggregateClause().aggrFunctionClause()) {
       String component = item.componentID().getText();
-      VtlParser.AggrOperatorsGroupingContext op = item.aggrOperatorsGrouping();
+      VtlParser.AggrOperatorsContext op = item.aggrOperators();
       String exprId = nextExprId();
       Set<String> refs;
-      if (op instanceof VtlParser.AggrDatasetContext datasetAggr) {
-        refs = componentRefs(datasetAggr.expr());
-      } else if (op instanceof VtlParser.CountAggrContext) {
+      int opType;
+      if (op instanceof VtlParser.AggrCompContext aggrComp) {
+        refs = componentRefs(aggrComp.expr());
+        opType = aggrComp.op.getType();
+      } else if (op instanceof VtlParser.CountAggrCompContext) {
         refs = Set.of();
+        opType = VtlParser.COUNT;
       } else {
         throw unsupported("aggr");
       }
       addExpression(exprId, text(op), srcId, refs, Set.of(), null);
       aggrExprs.put(component, exprId);
-      aggrTypes.put(component, inferCalcType(null, src, refs));
+      aggrTypes.put(component, aggregateResultType(opType, operandType(src, refs)));
     }
     List<String> havingIds = new ArrayList<>();
     if (aggr.havingClause() != null) {
@@ -1183,10 +1157,9 @@ final class ProvenanceVisitor extends SupportCheckVisitor {
 
       @Override
       public Void visitCallDataset(VtlParser.CallDatasetContext ctx) {
-        // Call args are grammar {@code parameter → varID}, not {@code VarIdExpr}.
         for (VtlParser.ParameterContext parameter : ctx.parameter()) {
-          if (parameter.varID() != null) {
-            names.add(parameter.varID().getText());
+          if (parameter.expr() != null) {
+            visit(parameter.expr());
           }
         }
         return null;
@@ -1234,12 +1207,77 @@ final class ProvenanceVisitor extends SupportCheckVisitor {
 
   private static Class<?> inferCalcType(
       VtlParser.ExprContext rhs, DataStructure src, Set<String> refs) {
+    Class<?> operand = operandType(src, refs);
     if (rhs != null) {
       Class<?> fromAst = inferTypeFromAst(unwrap(rhs));
       if (fromAst != null) {
         return fromAst;
       }
+      Integer aggrOp = aggregateOrAnalyticOp(unwrap(rhs));
+      if (aggrOp != null) {
+        return aggregateResultType(aggrOp, operand);
+      }
     }
+    return operand != null ? operand : Long.class;
+  }
+
+  /**
+   * Result type of an aggregate / analytic operator. {@code sum}/{@code min}/{@code max} (and
+   * value-preserving analytics) keep the operand type; statistical ops yield {@link Double}; {@code
+   * count}/{@code rank} yield {@link Long}.
+   */
+  private static Class<?> aggregateResultType(int opType, Class<?> operandType) {
+    return switch (opType) {
+      case VtlParser.COUNT, VtlParser.RANK -> Long.class;
+      case VtlParser.AVG,
+          VtlParser.MEDIAN,
+          VtlParser.STDDEV_POP,
+          VtlParser.STDDEV_SAMP,
+          VtlParser.VAR_POP,
+          VtlParser.VAR_SAMP,
+          VtlParser.RATIO_TO_REPORT ->
+          Double.class;
+      case VtlParser.SUM,
+          VtlParser.MIN,
+          VtlParser.MAX,
+          VtlParser.FIRST_VALUE,
+          VtlParser.LAST_VALUE,
+          VtlParser.LEAD,
+          VtlParser.LAG ->
+          operandType != null ? operandType : Long.class;
+      default -> operandType != null ? operandType : Long.class;
+    };
+  }
+
+  /** Token type of a top-level aggregate or analytic call, or {@code null} if not one. */
+  private static Integer aggregateOrAnalyticOp(VtlParser.ExprContext expr) {
+    if (!(expr instanceof VtlParser.FunctionsExpressionContext functions)) {
+      return null;
+    }
+    if (functions.functions() instanceof VtlParser.AggregateFunctionsContext aggregate
+        && aggregate.aggrOperatorsGrouping() instanceof VtlParser.AggrDatasetContext dataset) {
+      return dataset.op.getType();
+    }
+    if (functions.functions() instanceof VtlParser.AnalyticFunctionsContext analytic) {
+      VtlParser.AnFunctionContext an = analytic.anFunction();
+      if (an instanceof VtlParser.AnSimpleFunctionContext simple) {
+        return simple.op.getType();
+      }
+      if (an instanceof VtlParser.LagOrLeadAnContext lagOrLead) {
+        return lagOrLead.op.getType();
+      }
+      if (an instanceof VtlParser.RatioToReportAnContext ratio) {
+        return ratio.op.getType();
+      }
+      if (an instanceof VtlParser.RankAnContext) {
+        return VtlParser.RANK;
+      }
+    }
+    return null;
+  }
+
+  /** Common numeric type of referenced components, promoting mixed integer/number to Double. */
+  private static Class<?> operandType(DataStructure src, Set<String> refs) {
     Class<?> result = null;
     for (String ref : refs) {
       Component component = src.get(ref);
@@ -1254,7 +1292,7 @@ final class ProvenanceVisitor extends SupportCheckVisitor {
         result = Double.class;
       }
     }
-    return result != null ? result : Long.class;
+    return result;
   }
 
   /**
@@ -1376,9 +1414,9 @@ final class ProvenanceVisitor extends SupportCheckVisitor {
     List<VtlParser.ParameterContext> args = call.parameter();
     Map<String, String> paramToArg = new LinkedHashMap<>();
     for (int i = 0; i < udo.params().size() && i < args.size(); i++) {
-      VtlParser.ParameterContext arg = args.get(i);
-      if (arg.varID() != null) {
-        paramToArg.put(udo.params().get(i), arg.varID().getText());
+      String argName = ParameterExprs.asVarId(args.get(i));
+      if (argName != null) {
+        paramToArg.put(udo.params().get(i), argName);
       }
     }
     Set<String> refs = new LinkedHashSet<>();

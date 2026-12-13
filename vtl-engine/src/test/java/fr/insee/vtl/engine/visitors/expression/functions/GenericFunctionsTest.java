@@ -6,7 +6,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import fr.insee.vtl.engine.exceptions.CastException;
 import fr.insee.vtl.engine.exceptions.InvalidArgumentException;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.time.Period;
+import java.time.ZoneOffset;
 import javax.script.ScriptContext;
 import javax.script.ScriptEngine;
 import javax.script.ScriptEngineManager;
@@ -86,6 +88,13 @@ public class GenericFunctionsTest {
     assertThat(p3).isInstanceOf(Interval.class);
     assertThat((Interval) p3)
         .isEqualTo(Interval.parse("2007-03-01T13:00:00Z/2008-05-11T15:30:00Z"));
+
+    // SDMX period codes (#105)
+    engine.eval("p4 := cast(\"2020Q2\", time_period);");
+    var p4 = engine.getContext().getAttribute("p4");
+    assertThat(p4).isInstanceOf(Interval.class);
+    assertThat((Interval) p4)
+        .isEqualTo(Interval.parse("2020-04-01T00:00:00Z/2020-07-01T00:00:00Z"));
   }
 
   @Test
@@ -94,8 +103,10 @@ public class GenericFunctionsTest {
     ScriptContext context = engine.getContext();
     context.setAttribute("p124", period, ScriptContext.ENGINE_SCOPE);
 
-    // SPEC-4878
-    // engine.eval("d1 := cast(\"2012Q1\", time_period , \"YYYY\\Qq\");");
+    // SPEC-4878 / #105
+    engine.eval("q1 := cast(\"2012Q1\", time_period , \"YYYY\\Qq\");");
+    assertThat((Interval) context.getAttribute("q1"))
+        .isEqualTo(Interval.parse("2012-01-01T00:00:00Z/2012-04-01T00:00:00Z"));
 
     // SPEC-4879
     engine.eval("d1 := cast(\"2012-12-23\", date, \"YYYY-MM-DD\");");
@@ -192,5 +203,35 @@ public class GenericFunctionsTest {
             })
         .isInstanceOf(InvalidArgumentException.class)
         .hasMessage("cannot cast date: no mask specified");
+
+    // Cast duration / time_period / time to string (#105 round-trip)
+    engine.eval("dur := cast(\"P1Y2M\", duration);");
+    engine.eval("durStr := cast(dur, string);");
+    assertThat(context.getAttribute("durStr")).isEqualTo("P1Y2M");
+    engine.eval("tp := cast(\"2020Q2\", time_period);");
+    engine.eval("tpStr := cast(tp, string);");
+    assertThat(context.getAttribute("tpStr")).isEqualTo("2020Q2");
+    engine.eval("tm := cast(\"2020-04-01T12:30:00Z\", time);");
+    OffsetDateTime expectedTime = OffsetDateTime.parse("2020-04-01T12:30:00Z");
+    assertThat(context.getAttribute("tm")).isEqualTo(expectedTime);
+    engine.eval("tmStr := cast(tm, string);");
+    assertThat(context.getAttribute("tmStr")).isEqualTo(expectedTime.toString());
+    engine.eval("tmMasked := cast(tm, string, \"yyyy-MM-dd\");");
+    assertThat(context.getAttribute("tmMasked")).isEqualTo("2020-04-01");
+  }
+
+  @Test
+  public void testCastTimeWithMask() throws ScriptException {
+    ScriptContext context = engine.getContext();
+    engine.eval("t := cast(\"01/04/2020 15:30\", time, \"dd/MM/yyyy HH:mm\");");
+    assertThat(context.getAttribute("t"))
+        .isEqualTo(OffsetDateTime.of(2020, 4, 1, 15, 30, 0, 0, ZoneOffset.UTC));
+  }
+
+  @Test
+  public void testCastValuedomainUnsupported() {
+    assertThatThrownBy(() -> engine.eval("x := cast(\"AF\", myGeoValueDomain);"))
+        .isInstanceOf(InvalidArgumentException.class)
+        .hasMessageContaining("valuedomain");
   }
 }

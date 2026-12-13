@@ -4,7 +4,7 @@ import fr.insee.vtl.model.DatasetExpression;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Result of resolving {@code group by} / {@code group all} for an aggregation. */
+/** Result of resolving {@code group by} / {@code group except} / {@code group all}. */
 public final class GroupingPlan {
 
   private final DatasetExpression dataset;

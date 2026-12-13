@@ -592,7 +592,7 @@
                         and compute an indicator
                     </com:Description>
                     <str:Expression>
-                        inner_join(GENERAL_PRACT_NUTS3_2021, CENSUS_NUTS3_2021 using nuts3)
+                        inner_join(GENERAL_PRACT_NUTS3_2021, CENSUS_NUTS3_2021 using nuts3, TIME_PERIOD)
                         [calc pract_per_10000_inhabitants := nb / pop * 10000]
                         [drop nb, pop]
                     </str:Expression>

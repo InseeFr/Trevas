@@ -51,8 +51,8 @@ final class ExprProbe {
           datasetUdo[0] = true;
         }
         for (VtlParser.ParameterContext parameter : ctx.parameter()) {
-          if (parameter.varID() != null) {
-            varIds.add(parameter.varID().getText());
+          if (parameter.expr() != null) {
+            visit(parameter.expr());
           }
         }
         return null;

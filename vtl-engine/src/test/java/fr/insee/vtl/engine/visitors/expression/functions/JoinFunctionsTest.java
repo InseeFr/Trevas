@@ -81,22 +81,24 @@ public class JoinFunctionsTest {
 
     engine.getContext().setAttribute("ds1", ds1, ScriptContext.ENGINE_SCOPE);
     engine.getContext().setAttribute("ds2", ds2, ScriptContext.ENGINE_SCOPE);
-    engine.eval("result := left_join(ds1, ds2 as aliasDs using id1);");
+
+    // #517: using a strict subset of identifiers leaves colliding id2 after alias strip → error.
+    assertThatThrownBy(() -> engine.eval("bad := left_join(ds1, ds2 as aliasDs using id1);"))
+        .isInstanceOf(InvalidArgumentException.class)
+        .hasMessageContaining("homonymous component 'id2'");
+
+    engine.eval("result := left_join(ds1, ds2 as aliasDs using id1, id2);");
 
     var result = (Dataset) engine.getContext().getAttribute("result");
     assertThat(result.getColumnNames()).containsExactlyInAnyOrder("id1", "id2", "m1", "m2");
     assertThat(result.getDataAsList())
         .containsExactlyInAnyOrder(
             Arrays.asList("a", 1L, 1L, 7L),
-            Arrays.asList("a", 1L, 2L, 8L),
-            Arrays.asList("a", 2L, 1L, 7L),
             Arrays.asList("a", 2L, 2L, 8L),
-            Arrays.asList("b", 3L, 1L, 9L),
-            Arrays.asList("b", 3L, 2L, 10L),
-            Arrays.asList("b", 4L, 1L, 9L),
-            Arrays.asList("b", 4L, 2L, 10L),
-            Arrays.asList("c", 5L, null, null),
-            Arrays.asList("c", 6L, null, null));
+            Arrays.asList("b", 1L, 3L, 9L),
+            Arrays.asList("b", 2L, 4L, 10L),
+            Arrays.asList("c", 1L, 5L, null),
+            Arrays.asList("c", 2L, 6L, null));
   }
 
   @Test
@@ -164,10 +166,20 @@ public class JoinFunctionsTest {
         .hasMessage(
             "It is not allowed that two or more Components in the virtual Data Set have the same name (age)");
 
-    engine.eval("result := left_join(ds_1 as ds1, ds_2 as ds2);");
+    // #517: aliases only delay the clash — stripping alias#age from both sides must error.
+    assertThatThrownBy(() -> engine.eval("result := left_join(ds_1 as ds1, ds_2 as ds2);"))
+        .isInstanceOf(InvalidArgumentException.class)
+        .hasMessageContaining("homonymous component 'age'")
+        .hasMessageContaining("ds1#age")
+        .hasMessageContaining("ds2#age");
+
+    // Resolve the clash by renaming before the join finalizes (different measure names).
+    engine.eval("ds2r := ds_2[rename age to age2];");
+    engine.eval("result := left_join(ds_1 as ds1, ds2r as ds2);");
     assertThat(((Dataset) engine.getContext().getAttribute("result")).getDataAsMap())
         .containsExactlyInAnyOrder(
-            Map.of("name", "Hadrien", "age", 20L), Map.of("name", "Nico", "age", 22L));
+            Map.of("name", "Hadrien", "age", 10L, "age2", 20L),
+            Map.of("name", "Nico", "age", 11L, "age2", 22L));
   }
 
   @Test
@@ -278,20 +290,21 @@ public class JoinFunctionsTest {
         .hasMessage(
             "It is not allowed that two or more Components in the virtual Data Set have the same name (m1)");
 
-    engine.eval("result3 := inner_join(ds_1 as ds1, ds_2 as ds2 using id1);");
+    // #517: partial using leaves colliding id2 after alias removal.
+    assertThatThrownBy(
+            () -> engine.eval("result3 := inner_join(ds_1 as ds1, ds_2 as ds2 using id1);"))
+        .isInstanceOf(InvalidArgumentException.class)
+        .hasMessageContaining("homonymous component 'id2'");
 
-    result = (Dataset) engine.getContext().getAttribute("result3");
-    assertThat(result.getColumnNames()).containsExactlyInAnyOrder("id1", "m1", "id2", "m2");
+    engine.eval("result4 := inner_join(ds_1 as ds1, ds_2 as ds2 using id1, id2);");
+    result = (Dataset) engine.getContext().getAttribute("result4");
+    assertThat(result.getColumnNames()).containsExactlyInAnyOrder("id1", "id2", "m1", "m2");
     assertThat(result.getDataAsList())
         .containsExactlyInAnyOrder(
             Arrays.asList("a", 1L, 1L, 7L),
-            Arrays.asList("a", 1L, 2L, 8L),
-            Arrays.asList("a", 2L, 1L, 7L),
             Arrays.asList("a", 2L, 2L, 8L),
-            Arrays.asList("b", 3L, 1L, 9L),
-            Arrays.asList("b", 3L, 2L, 10L),
-            Arrays.asList("b", 4L, 1L, 9L),
-            Arrays.asList("b", 4L, 2L, 10L));
+            Arrays.asList("b", 1L, 3L, 9L),
+            Arrays.asList("b", 2L, 4L, 10L));
   }
 
   @Test
@@ -311,7 +324,7 @@ public class JoinFunctionsTest {
         new InMemoryDataset(
             List.of(
                 new Structured.Component("id", String.class, Role.IDENTIFIER),
-                new Structured.Component("m1", Long.class, Role.MEASURE)),
+                new Structured.Component("m2", Long.class, Role.MEASURE)),
             Arrays.asList("a", 4L),
             Arrays.asList("b", 5L),
             Arrays.asList("c", 6L));
@@ -320,7 +333,7 @@ public class JoinFunctionsTest {
         new InMemoryDataset(
             List.of(
                 new Structured.Component("id", String.class, Role.IDENTIFIER),
-                new Structured.Component("m1", Long.class, Role.MEASURE)),
+                new Structured.Component("m3", Long.class, Role.MEASURE)),
             Arrays.asList("a", 7L),
             Arrays.asList("d", 8L));
 
@@ -328,21 +341,49 @@ public class JoinFunctionsTest {
     context.getBindings(ScriptContext.ENGINE_SCOPE).put("ds_2", ds2);
     context.getBindings(ScriptContext.ENGINE_SCOPE).put("ds_3", ds3);
 
+    // #517: same measure name on every operand with aliases → clash after strip.
+    assertThatThrownBy(
+            () -> {
+              var clash =
+                  new InMemoryDataset(
+                      List.of(
+                          new Structured.Component("id", String.class, Role.IDENTIFIER),
+                          new Structured.Component("m1", Long.class, Role.MEASURE)),
+                      Arrays.asList("a", 7L),
+                      Arrays.asList("d", 8L));
+              context.getBindings(ScriptContext.ENGINE_SCOPE).put("ds_clash", clash);
+              engine.eval("bad := full_join(ds_1 as ds1, ds_2 as ds2, ds_clash as ds3);");
+            })
+        .isInstanceOf(InvalidArgumentException.class)
+        .hasMessageContaining("homonymous component 'm1'");
+
     engine.eval("result := full_join(ds_1 as ds1, ds_2 as ds2, ds_3 as ds3);");
 
     var result = (Dataset) context.getAttribute("result");
 
     assertThat(result.getDataStructure().values())
-        .containsExactly(
-            new Structured.Component("id", String.class, Role.IDENTIFIER),
-            new Structured.Component("m1", Long.class, Role.MEASURE));
-
-    assertThat(result.getDataAsList())
         .containsExactlyInAnyOrder(
-            Arrays.asList("d", 8L),
-            Arrays.asList("c", null),
-            Arrays.asList("b", null),
-            Arrays.asList("a", 7L));
+            new Structured.Component("id", String.class, Role.IDENTIFIER),
+            new Structured.Component("m1", Long.class, Role.MEASURE),
+            new Structured.Component("m2", Long.class, Role.MEASURE),
+            new Structured.Component("m3", Long.class, Role.MEASURE));
+
+    assertThat(result.getDataAsMap())
+        .containsExactlyInAnyOrder(
+            mapOf("id", "a", "m1", null, "m2", 4L, "m3", 7L),
+            mapOf("id", "b", "m1", 1L, "m2", 5L, "m3", null),
+            mapOf("id", "c", "m1", 2L, "m2", 6L, "m3", null),
+            mapOf("id", "d", "m1", 3L, "m2", null, "m3", 8L));
+  }
+
+  private static Map<String, Object> mapOf(
+      String k1, Object v1, String k2, Object v2, String k3, Object v3, String k4, Object v4) {
+    Map<String, Object> map = new LinkedHashMap<>();
+    map.put(k1, v1);
+    map.put(k2, v2);
+    map.put(k3, v3);
+    map.put(k4, v4);
+    return map;
   }
 
   @Test

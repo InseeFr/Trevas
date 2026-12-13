@@ -106,3 +106,7 @@ The corpus must parse under Trevas, not only under abstract VTL-as-spec:
 - Structure types in goldens follow the engine when eval succeeds, and the
   visitor’s derivation when it does not (e.g. analytic windows today). Do not
   mix sources for one dataset.
+- Aggregate / analytic result types follow the operand where the spec preserves
+  it: `sum` / `min` / `max` of INTEGER stay INTEGER; `avg` / `median` /
+  `stddev_*` / `var_*` yield NUMBER. Do not “widen” integer sums to NUMBER to
+  match older drafts — Trevas tracks VTL 2.2 / [sdmx-twg/vtl#708](https://github.com/sdmx-twg/vtl/issues/708).

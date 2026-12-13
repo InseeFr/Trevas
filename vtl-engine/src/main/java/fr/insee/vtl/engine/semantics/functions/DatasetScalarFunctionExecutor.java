@@ -9,9 +9,9 @@ import fr.insee.vtl.engine.semantics.attribute.AttributePropagation;
 import fr.insee.vtl.engine.semantics.attribute.UnaryAttributePropagation;
 import fr.insee.vtl.engine.semantics.attribute.ViralReattach;
 import fr.insee.vtl.engine.semantics.join.JoinExecutor;
-import fr.insee.vtl.engine.utils.DefaultMeasureNames;
 import fr.insee.vtl.model.Dataset;
 import fr.insee.vtl.model.DatasetExpression;
+import fr.insee.vtl.model.DefaultMeasureNames;
 import fr.insee.vtl.model.Positioned;
 import fr.insee.vtl.model.ProcessingEngine;
 import fr.insee.vtl.model.ResolvableExpression;
@@ -37,6 +37,19 @@ public final class DatasetScalarFunctionExecutor {
       List<ResolvableExpression> parameters,
       Positioned position)
       throws NoSuchMethodException, VtlScriptException {
+    // Dataset-level if-then-else: true⋈then ∪ false⋈else (VTL 2.1 Behaviour), not a 3-way join.
+    if ("ifThenElse".equals(funcName)
+        && parameters.size() == 3
+        && IfThenElseExecutor.isDatasetLevel(
+            parameters.get(0), parameters.get(1), parameters.get(2))) {
+      return IfThenElseExecutor.execute(
+          engine.getProcessingEngine(),
+          (DatasetExpression) parameters.get(0),
+          parameters.get(1),
+          parameters.get(2),
+          position);
+    }
+
     List<DatasetExpression> multiMeasureOperands =
         parameters.stream()
             .filter(e -> e instanceof DatasetExpression de && !de.isMonoMeasure())
@@ -88,17 +101,23 @@ public final class DatasetScalarFunctionExecutor {
         operandDatasets.add(ds);
       }
     }
+    // if-then-else (VTL 2.1): condition is a Boolean mono-measure dataset; its measure name need
+    // not match then/else. Homonymy applies to thenOperand/elseOperand Measures only.
+    boolean ifThenElse = "ifThenElse".equals(funcName);
     int argIndex = 0;
     for (DatasetExpression ds : operandDatasets) {
       if (Boolean.FALSE.equals(ds.isMonoMeasure())) {
         throw new VtlRuntimeException(
             new InvalidArgumentException("mono-measure dataset expected", ds));
       }
+      boolean conditionOperand = ifThenElse && argIndex == 0;
       String operandAlias = "arg" + argIndex++;
       operandAliases.put(ds, operandAlias);
       var measure = ds.getMeasures().get(0);
       String measureName = measure.getName();
-      measureNames.add(measureName);
+      if (!conditionOperand) {
+        measureNames.add(measureName);
+      }
       ds =
           proc.executeProject(
               ds,
@@ -195,9 +214,24 @@ public final class DatasetScalarFunctionExecutor {
                     return p;
                   })
               .collect(Collectors.toList());
-      results.put(
-          measure.getName(),
-          invokeOnMonoMeasureOperands(engine, funcName, params, position, false));
+      try {
+        results.put(
+            measure.getName(),
+            invokeOnMonoMeasureOperands(engine, funcName, params, position, false));
+      } catch (NoSuchMethodException e) {
+        // VTL string (and similar) operators require homogeneous measures matching the scalar
+        // signature; mixed datasets (e.g. String + Double with substr) must fail clearly.
+        throw new VtlRuntimeException(
+            new InvalidArgumentException(
+                "cannot apply '"
+                    + funcName
+                    + "' to measure '"
+                    + measure.getName()
+                    + "' of type "
+                    + simpleType(measure.getType())
+                    + "; all measures must match the operator's expected types",
+                position));
+      }
     }
     DatasetExpression joined = JoinExecutor.innerJoinInferringKeys(proc, results);
     Map<String, Class<?>> outputMeasures =
@@ -205,5 +239,16 @@ public final class DatasetScalarFunctionExecutor {
             .collect(
                 Collectors.toMap(Structured.Component::getName, Structured.Component::getType));
     return ViralReattach.unary(proc, viralSource, joined, outputMeasures);
+  }
+
+  private static String simpleType(Class<?> type) {
+    if (type == null) {
+      return "unknown";
+    }
+    String name = type.getName();
+    if (name.startsWith("java.lang.")) {
+      return name.substring("java.lang.".length());
+    }
+    return type.getSimpleName();
   }
 }

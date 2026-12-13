@@ -6,8 +6,11 @@ import fr.insee.vtl.model.Structured;
 import java.util.Map;
 import java.util.Objects;
 
-// TODO: Extract to model
-// TODO: Check that we don't already have something like that.
+/**
+ * Resolvable expression that reads a dataset component value from the row context.
+ *
+ * <p>Lives in the engine module for historical reasons; prefer treating it as model-level API.
+ */
 public class ComponentExpression extends ResolvableExpression {
 
   private final Structured.Component component;

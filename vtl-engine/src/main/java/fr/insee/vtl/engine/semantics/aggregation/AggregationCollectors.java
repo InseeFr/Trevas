@@ -22,7 +22,7 @@ public final class AggregationCollectors {
     Map<String, AggregationExpression> collectors = new LinkedHashMap<>();
     for (Structured.Component measure : dataset.getDataStructure().getMeasures()) {
       String name = measure.getName();
-      collectors.put(name, forAlias(ctx, name, measure.getType(), position));
+      collectors.put(name, forAggrDataset(ctx, name, measure.getType(), position));
     }
     return collectors;
   }
@@ -35,15 +35,17 @@ public final class AggregationCollectors {
     for (VtlParser.AggrFunctionClauseContext functionCtx :
         ctx.aggregateClause().aggrFunctionClause()) {
       String alias = VtlParseTrees.componentName(functionCtx.componentID());
-      if (normalizedStructure.containsKey(alias)) {
-        Structured.Component normalizedComponent = normalizedStructure.get(alias);
-        collectorMap.put(
-            alias,
-            forAlias(
-                (VtlParser.AggrDatasetContext) functionCtx.aggrOperatorsGrouping(),
-                alias,
-                normalizedComponent.getType(),
-                position));
+      VtlParser.AggrOperatorsContext ops = functionCtx.aggrOperators();
+      if (ops instanceof VtlParser.CountAggrCompContext) {
+        collectorMap.put(alias, AggregationExpressionFactory.countRows());
+      } else if (ops instanceof VtlParser.AggrCompContext aggrComp) {
+        if (normalizedStructure.containsKey(alias)) {
+          Structured.Component normalizedComponent = normalizedStructure.get(alias);
+          collectorMap.put(
+              alias, forAggrComp(aggrComp, alias, normalizedComponent.getType(), position));
+        } else {
+          collectorMap.put(alias, AggregationExpressionFactory.countRows());
+        }
       } else {
         collectorMap.put(alias, AggregationExpressionFactory.countRows());
       }
@@ -51,9 +53,15 @@ public final class AggregationCollectors {
     return collectorMap;
   }
 
-  private static AggregationExpression forAlias(
+  private static AggregationExpression forAggrDataset(
       VtlParser.AggrDatasetContext ctx, String alias, Class<?> type, Positioned position) {
     return AggregationExpressionFactory.fromAggrDataset(
+        ctx, AggregationColumnReferences.columnReference(position, alias, type));
+  }
+
+  private static AggregationExpression forAggrComp(
+      VtlParser.AggrCompContext ctx, String alias, Class<?> type, Positioned position) {
+    return AggregationExpressionFactory.fromAggrComp(
         ctx, AggregationColumnReferences.columnReference(position, alias, type));
   }
 }

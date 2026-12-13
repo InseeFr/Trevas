@@ -7,7 +7,7 @@ import fr.insee.vtl.model.Dataset;
 import fr.insee.vtl.model.PersistentDataset;
 import fr.insee.vtl.model.Structured;
 import fr.insee.vtl.sdmx.SDMXVTLWorkflow;
-import io.sdmx.api.io.ReadableDataLocation;
+import io.sdmx.api.io.IReadableDataLocation;
 import io.sdmx.utils.core.io.ReadableDataLocationTmp;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +16,7 @@ import javax.script.ScriptEngine;
 import javax.script.ScriptEngineManager;
 import org.apache.spark.sql.SparkSession;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 public class SDMXVTLWorkflowTest {
@@ -33,11 +34,12 @@ public class SDMXVTLWorkflowTest {
   }
 
   @Test
+  @Disabled("Temporary: registry.sdmx.io often returns 503")
   void testRefFromRepo() {
 
     String url =
         "https://registry.sdmx.io/sdmx/v2/structure/transformationscheme/FR1/BPE_CENSUS/+/?format=sdmx-3.0&references=all";
-    ReadableDataLocation rdl = new ReadableDataLocationTmp(url);
+    IReadableDataLocation rdl = new ReadableDataLocationTmp(url);
     SDMXVTLWorkflow sdmxVtlWorkflow = new SDMXVTLWorkflow(engine, rdl, Map.of());
 
     System.out.println(sdmxVtlWorkflow.getTransformationsVTL());
@@ -49,7 +51,8 @@ public class SDMXVTLWorkflowTest {
 
   @Test
   void testGetEmptyDataset() {
-    ReadableDataLocation rdl = new ReadableDataLocationTmp("src/test/resources/DSD_BPE_CENSUS.xml");
+    IReadableDataLocation rdl =
+        new ReadableDataLocationTmp("src/test/resources/DSD_BPE_CENSUS.xml");
     SDMXVTLWorkflow sdmxVtlWorkflow = new SDMXVTLWorkflow(engine, rdl, Map.of());
     Map<String, Dataset> emptyDatasets = sdmxVtlWorkflow.getMappedEmptyDatasets();
 
@@ -89,7 +92,8 @@ public class SDMXVTLWorkflowTest {
 
   @Test
   public void testGetRulesetsVTL() {
-    ReadableDataLocation rdl = new ReadableDataLocationTmp("src/test/resources/DSD_BPE_CENSUS.xml");
+    IReadableDataLocation rdl =
+        new ReadableDataLocationTmp("src/test/resources/DSD_BPE_CENSUS.xml");
     SDMXVTLWorkflow sdmxVtlWorkflow = new SDMXVTLWorkflow(engine, rdl, Map.of());
     assertThat(sdmxVtlWorkflow.getRulesetsVTL())
         .isEqualToIgnoringWhitespace(
@@ -106,7 +110,8 @@ public class SDMXVTLWorkflowTest {
 
   @Test
   public void testGetTransformationsVTL() {
-    ReadableDataLocation rdl = new ReadableDataLocationTmp("src/test/resources/DSD_BPE_CENSUS.xml");
+    IReadableDataLocation rdl =
+        new ReadableDataLocationTmp("src/test/resources/DSD_BPE_CENSUS.xml");
     SDMXVTLWorkflow sdmxVtlWorkflow = new SDMXVTLWorkflow(engine, rdl, Map.of());
     assertThat(sdmxVtlWorkflow.getTransformationsVTL())
         .isEqualToIgnoringWhitespace(
@@ -140,7 +145,7 @@ public class SDMXVTLWorkflowTest {
                 + "\n"
                 + "// Merge practitioners and legal population datasets by NUTS 3 in 2021\n"
                 + "//                         and compute an indicator\n"
-                + "BPE_CENSUS_NUTS3_2021 <- inner_join(GENERAL_PRACT_NUTS3_2021, CENSUS_NUTS3_2021 using nuts3)\n"
+                + "BPE_CENSUS_NUTS3_2021 <- inner_join(GENERAL_PRACT_NUTS3_2021, CENSUS_NUTS3_2021 using nuts3, TIME_PERIOD)\n"
                 + "                        [calc pract_per_10000_inhabitants := nb / pop * 10000]\n"
                 + "                        [drop nb, pop];");
   }

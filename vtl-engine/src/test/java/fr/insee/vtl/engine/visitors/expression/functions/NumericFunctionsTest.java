@@ -190,6 +190,11 @@ public class NumericFunctionsTest {
     engine.eval("d := ln(0.5);");
     assertThat(((Double) context.getAttribute("d")))
         .isCloseTo(-0.69D, Percentage.withPercentage(1));
+    // #337: ln of non-positive yields null (IEEE -Inf / NaN), not a NaN scalar.
+    engine.eval("ln_zero := ln(0);");
+    assertThat(context.getAttribute("ln_zero")).isNull();
+    engine.eval("ln_neg := ln(-1);");
+    assertThat(context.getAttribute("ln_neg")).isNull();
 
     context.setAttribute("ds", DatasetSamples.ds2, ScriptContext.ENGINE_SCOPE);
     Object res = engine.eval("res := floor(ln(abs(ds[keep double1])));");
@@ -216,7 +221,7 @@ public class NumericFunctionsTest {
     engine.eval("c := round(12345.6, 0);");
     assertThat(context.getAttribute("c")).isEqualTo(12346D);
     engine.eval("d := round(12345.6);");
-    assertThat(context.getAttribute("d")).isEqualTo(12346D);
+    assertThat(context.getAttribute("d")).isEqualTo(12346L);
     engine.eval("e := round(12345.6, -1);");
     assertThat(context.getAttribute("e")).isEqualTo(12350D);
 
@@ -253,7 +258,7 @@ public class NumericFunctionsTest {
     engine.eval("c := trunc(12345.6, 0);");
     assertThat(context.getAttribute("c")).isEqualTo(12345D);
     engine.eval("d := trunc(12345.6);");
-    assertThat(context.getAttribute("d")).isEqualTo(12345D);
+    assertThat(context.getAttribute("d")).isEqualTo(12345L);
     engine.eval("e := trunc(12345.6, -1);");
     assertThat(context.getAttribute("e")).isEqualTo(12340D);
 
@@ -287,19 +292,21 @@ public class NumericFunctionsTest {
     assertThat(context.getAttribute("a")).isEqualTo(5D);
     engine.eval("c := sqrt(0);");
     assertThat(context.getAttribute("c")).isEqualTo(0D);
+    engine.eval("neg := sqrt(-1);");
+    assertThat(context.getAttribute("neg")).isNull();
+    engine.eval("nan := sqrt(0/0);");
+    assertThat(context.getAttribute("nan")).isNull();
 
     context.setAttribute("ds", DatasetSamples.ds1, ScriptContext.ENGINE_SCOPE);
     Object res = engine.eval("res := round(sqrt(ds[keep long1, double2]));");
     assertThat(((Dataset) res).getDataAsMap())
         .containsExactlyInAnyOrder(
-            Map.of("id", "Toto", "long1", 5.0D, "double2", 1D),
-            Map.of("id", "Hadrien", "long1", 3.0D, "double2", 3.0D),
-            Map.of("id", "Nico", "long1", 4.0D, "double2", 5.0D),
-            Map.of("id", "Franck", "long1", 10.0D, "double2", 10.0D));
-    assertThat(((Dataset) res).getDataStructure().get("long1").getType()).isEqualTo(Double.class);
+            Map.of("id", "Toto", "long1", 5L, "double2", 1L),
+            Map.of("id", "Hadrien", "long1", 3L, "double2", 3L),
+            Map.of("id", "Nico", "long1", 4L, "double2", 5L),
+            Map.of("id", "Franck", "long1", 10L, "double2", 10L));
+    assertThat(((Dataset) res).getDataStructure().get("long1").getType()).isEqualTo(Long.class);
 
-    // TODO: refine message
-    //                .hasMessage("Sqrt operand has to be 0 or positive");
     assertThatThrownBy(
             () -> {
               engine.eval("e := sqrt(\"ko\");");
@@ -312,13 +319,15 @@ public class NumericFunctionsTest {
   public void testMod() throws ScriptException {
     ScriptContext context = engine.getContext();
     engine.eval("a := mod(5, 2);");
-    assertThat(context.getAttribute("a")).isEqualTo(1D);
+    assertThat(context.getAttribute("a")).isEqualTo(1L);
     engine.eval("b := mod(5, -2);");
-    assertThat(context.getAttribute("b")).isEqualTo(-1D);
+    assertThat(context.getAttribute("b")).isEqualTo(-1L);
+    engine.eval("b2 := mod(-5, 2);");
+    assertThat(context.getAttribute("b2")).isEqualTo(1L);
     engine.eval("c := mod(8, 1);");
-    assertThat(context.getAttribute("c")).isEqualTo(0D);
+    assertThat(context.getAttribute("c")).isEqualTo(0L);
     engine.eval("d := mod(9, 0);");
-    assertThat(context.getAttribute("d")).isEqualTo(9D);
+    assertThat(context.getAttribute("d")).isEqualTo(9L);
 
     context.setAttribute("ds", DatasetSamples.ds1, ScriptContext.ENGINE_SCOPE);
     Object res = engine.eval("res := trunc(mod(ds[keep long1, double2], 2), 1);");
@@ -351,6 +360,9 @@ public class NumericFunctionsTest {
     assertThat(context.getAttribute("d")).isEqualTo(0.2D);
     engine.eval("e := power(-5, 3);");
     assertThat(context.getAttribute("e")).isEqualTo(-125D);
+    // #337: undefined real power (e.g. (-1)^0.5) → null, not NaN.
+    engine.eval("pow_nan := power(-1, 0.5);");
+    assertThat(context.getAttribute("pow_nan")).isNull();
 
     context.setAttribute("ds", DatasetSamples.ds1, ScriptContext.ENGINE_SCOPE);
     Object res = engine.eval("res := trunc(power(ds[keep long1, double2], 2), 1);");
@@ -386,18 +398,25 @@ public class NumericFunctionsTest {
     Object res = engine.eval("res := trunc(random(ds[keep long1], 200), 1);");
     assertThat(((Dataset) res).getDataStructure().get("long1").getType()).isEqualTo(Double.class);
 
-    assertThatThrownBy(
-            () -> {
-              engine.eval("f := random(1.2, 2);");
-            })
-        .isInstanceOf(FunctionNotFoundException.class)
-        .hasMessage("function 'random(Double, Long)' not found");
+    engine.eval("seedD := random(1.2, 2);");
+    assertThat(context.getAttribute("seedD")).isInstanceOf(Double.class);
     assertThatThrownBy(
             () -> {
               engine.eval("f := power(2.3, \"ko\");");
             })
         .isInstanceOf(FunctionNotFoundException.class)
         .hasMessage("function 'power(Double, String)' not found");
+  }
+
+  @Test
+  public void testRoundWithOmittedDecimals() throws ScriptException {
+    ScriptContext context = engine.getContext();
+    engine.eval("a := round(1.6);");
+    assertThat(context.getAttribute("a")).isEqualTo(2L);
+    engine.eval("b := round(1.6, _);");
+    assertThat(context.getAttribute("b")).isEqualTo(2L);
+    engine.eval("c := trunc(1.6, _);");
+    assertThat(context.getAttribute("c")).isEqualTo(1L);
   }
 
   @Test

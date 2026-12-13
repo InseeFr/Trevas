@@ -1,6 +1,6 @@
 package fr.insee.vtl.engine.semantics.membership;
 
-import fr.insee.vtl.engine.utils.DefaultMeasureNames;
+import fr.insee.vtl.model.DefaultMeasureNames;
 import fr.insee.vtl.model.Structured;
 import java.util.ArrayList;
 import java.util.List;

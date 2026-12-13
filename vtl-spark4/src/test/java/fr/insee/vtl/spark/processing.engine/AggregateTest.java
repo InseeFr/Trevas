@@ -14,6 +14,7 @@ import javax.script.ScriptEngine;
 import javax.script.ScriptEngineManager;
 import javax.script.ScriptException;
 import org.apache.spark.sql.SparkSession;
+import org.assertj.core.data.Percentage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -68,15 +69,19 @@ public class AggregateTest {
   @Test
   void testAggregateGroupAll() throws ScriptException {
     engine.put("ds1", dataset);
-    engine.eval("res := ds1[aggr test := sum(age) group all length(name)];");
+    // Official GROUP ALL has no conversion expr; length is a calc measure, then group by keys.
+    engine.eval(
+        "res := ds1[calc name_len := length(name)]"
+            + "[aggr test := sum(age) group by name_len, country];");
 
     var actual = ((Dataset) engine.get("res"));
 
     assertThat(actual.getDataAsMap())
-        .containsExactly(
-            Map.of("test", 23L, "time", 7L),
-            Map.of("test", 12L, "time", 6L),
-            Map.of("test", 11L, "time", 4L));
+        .containsExactlyInAnyOrder(
+            Map.of("name_len", 7L, "country", "norway", "test", 10L),
+            Map.of("name_len", 4L, "country", "france", "test", 11L),
+            Map.of("name_len", 6L, "country", "france", "test", 12L),
+            Map.of("name_len", 7L, "country", "france", "test", 13L));
   }
 
   @Test
@@ -128,8 +133,11 @@ public class AggregateTest {
             + "medianAge := median(age),"
             + "medianWeight := median(weight)"
             + " group by country];");
-    assertThat(engine.getContext().getAttribute("res")).isInstanceOf(Dataset.class);
-    assertThat(((Dataset) engine.getContext().getAttribute("res")).getDataAsMap())
+
+    ScriptContext context = engine.getContext();
+
+    assertThat(context.getAttribute("res")).isInstanceOf(Dataset.class);
+    assertThat(((Dataset) context.getAttribute("res")).getDataAsMap())
         .containsExactly(
             Map.of(
                 "country",
@@ -149,7 +157,7 @@ public class AggregateTest {
                 "minWeight",
                 9D,
                 "medianAge",
-                12L,
+                12.0D,
                 "medianWeight",
                 10.0D),
             Map.of(
@@ -170,7 +178,7 @@ public class AggregateTest {
                 "minWeight",
                 11D,
                 "medianAge",
-                10L,
+                10.0D,
                 "medianWeight",
                 11D));
 
@@ -201,11 +209,10 @@ public class AggregateTest {
                 "weight",
                 Dataset.Role.MEASURE));
 
-    ScriptContext context = engine.getContext();
     context.setAttribute("ds2", dataset2, ScriptContext.ENGINE_SCOPE);
 
     engine.eval(
-        "resStats := ds2[aggr "
+        "res1 := ds2[aggr "
             + "stddev_popAge := stddev_pop(age), "
             + "stddev_popWeight := stddev_pop(weight), "
             + "stddev_sampAge := stddev_samp(age), "
@@ -216,121 +223,59 @@ public class AggregateTest {
             + "var_sampWeight := var_samp(weight)"
             + " group by country];");
 
-    assertThat(context.getAttribute("resStats")).isInstanceOf(Dataset.class);
-    var no = ((Dataset) context.getAttribute("resStats")).getDataAsMap().get(1);
-    // For singleton groups spark4 currently follows spark behavior: sample stats return null.
+    assertThat(context.getAttribute("res1")).isInstanceOf(Dataset.class);
+
+    var fr = ((Dataset) context.getAttribute("res1")).getDataAsMap().get(0);
+
+    assertThat((Double) fr.get("stddev_popAge")).isCloseTo(1.118, Percentage.withPercentage(2));
+    assertThat((Double) fr.get("stddev_popWeight")).isCloseTo(3.640, Percentage.withPercentage(2));
+    assertThat((Double) fr.get("stddev_sampAge")).isCloseTo(1.290, Percentage.withPercentage(2));
+    assertThat((Double) fr.get("stddev_sampWeight")).isCloseTo(4.2, Percentage.withPercentage(2));
+    assertThat((Double) fr.get("var_popAge")).isEqualTo(1.25);
+    assertThat((Double) fr.get("var_popWeight")).isEqualTo(13.25);
+    assertThat((Double) fr.get("var_sampAge")).isCloseTo(1.666, Percentage.withPercentage(2));
+    assertThat((Double) fr.get("var_sampWeight")).isCloseTo(17.666, Percentage.withPercentage(2));
+
+    var no = ((Dataset) context.getAttribute("res1")).getDataAsMap().get(1);
+
+    System.out.println(((Dataset) context.getAttribute("res1")).getDataAsMap());
+
+    assertThat((Double) no.get("stddev_popAge")).isEqualTo(0.0);
+    assertThat((Double) no.get("stddev_popWeight")).isEqualTo(0.0);
+    // TODO: check when only one value
     assertThat((Double) no.get("stddev_sampAge")).isNull();
+    // TODO: check when only one value
     assertThat((Double) no.get("stddev_sampWeight")).isNull();
+    assertThat((Double) no.get("var_popAge")).isEqualTo(0.0);
+    assertThat((Double) no.get("var_popWeight")).isEqualTo(0.0);
     assertThat((Double) no.get("var_sampAge")).isNull();
     assertThat((Double) no.get("var_sampWeight")).isNull();
-
-    //        Historical detailed assertions kept as reference:
-    //                List.of(
-    //                        Map.of("name", "Hadrien", "country", "norway", "age", 10L, "weight",
-    // 11D),
-    //                        Map.of("name", "Nico", "country", "france", "age", 9L, "weight", 5D),
-    //                        Map.of("name", "Franck", "country", "france", "age", 10L, "weight",
-    // 15D),
-    //                        Map.of("name", "Nico1", "country", "france", "age", 11L, "weight",
-    // 10D),
-    //                        Map.of("name", "Franck1", "country", "france", "age", 12L, "weight",
-    // 8D)
-    //                ),
-    //                Map.of("name", String.class, "country", String.class, "age", Long.class,
-    // "weight", Double.class),
-    //                Map.of("name", Role.IDENTIFIER, "country", Role.IDENTIFIER, "age",
-    // Role.MEASURE, "weight", Role.MEASURE)
-    //        );
-    //
-    //        context.setAttribute("ds2", dataset2, ScriptContext.ENGINE_SCOPE);
-    //
-    //        engine.eval("res := ds2[aggr " +
-    //                "stddev_popAge := stddev_pop(age), " +
-    //                "stddev_popWeight := stddev_pop(weight), " +
-    //                "stddev_sampAge := stddev_samp(age), " +
-    //                "stddev_sampWeight := stddev_samp(weight), " +
-    //                "var_popAge := var_pop(age), " +
-    //                "var_popWeight := var_pop(weight), " +
-    //                "var_sampAge := var_samp(age), " +
-    //                "var_sampWeight := var_samp(weight)" +
-    //                " group by country];");
-    //
-    //        assertThat(engine.getContext().getAttribute("res")).isInstanceOf(Dataset.class);
-    //
-    //        var fr = ((Dataset) engine.getContext().getAttribute("res")).getDataAsMap().get(0);
-    //
-    //        assertThat((Double) fr.get("stddev_popAge")).isCloseTo(1.118,
-    // Percentage.withPercentage(2));
-    //        assertThat((Double) fr.get("stddev_popWeight")).isCloseTo(3.640,
-    // Percentage.withPercentage(2));
-    //        assertThat((Double) fr.get("stddev_sampAge")).isCloseTo(1.290,
-    // Percentage.withPercentage(2));
-    //        assertThat((Double) fr.get("stddev_sampWeight")).isCloseTo(4.2,
-    // Percentage.withPercentage(2));
-    //        assertThat((Double) fr.get("var_popAge")).isEqualTo(1.25);
-    //        assertThat((Double) fr.get("var_popWeight")).isEqualTo(13.25);
-    //        assertThat((Double) fr.get("var_sampAge")).isCloseTo(1.666,
-    // Percentage.withPercentage(2));
-    //        assertThat((Double) fr.get("var_sampWeight")).isCloseTo(17.666,
-    // Percentage.withPercentage(2));
-    //
-    //        var no = ((Dataset) engine.getContext().getAttribute("res")).getDataAsMap().get(1);
-    //
-    //        assertThat((Double) no.get("stddev_popAge")).isEqualTo(0.0);
-    //        assertThat((Double) no.get("stddev_popWeight")).isEqualTo(0.0);
-    //        assertThat((Double) no.get("stddev_sampAge")).isEqualTo(0.0);
-    //        assertThat((Double) no.get("stddev_sampWeight")).isEqualTo(0.0);
-    //        assertThat((Double) no.get("var_popAge")).isEqualTo(0.0);
-    //        assertThat((Double) no.get("var_popWeight")).isEqualTo(0.0);
-    //        assertThat((Double) no.get("var_sampAge")).isEqualTo(0.0);
-    //        assertThat((Double) no.get("var_sampWeight")).isEqualTo(0.0);
-
   }
 
+  /**
+   * Min/max across scalar types including date. Duration / time_period calc casts are covered in
+   * {@link TimeCalcTest} (#432).
+   */
   @Test
   public void testMinMax() throws ScriptException {
 
     InMemoryDataset ds =
         new InMemoryDataset(
             List.of(
-                List.of(
-                    "Hadrien", "No", 10L, 11D, true, "01/01/1990"
-                    // ,
-                    // "2000-01-01/2000-12-31",
-                    // "2000M12"
-                    ),
-                List.of(
-                    "Nico", "Fr", 10L, 11D, false, "01/01/1991"
-                    // ,
-                    // "2000-01-01/2000-01-31",
-                    // "2000M11"
-                    ),
-                List.of(
-                    "Franck", "Fr", 12L, 9D, true, "01/01/1989"
-                    // ,
-                    // "2000-01-01/2000-03-31",
-                    // "2010M10"
-                    )),
+                List.of("Hadrien", "No", 10L, 11D, true, "01/01/1990"),
+                List.of("Nico", "Fr", 10L, 11D, false, "01/01/1991"),
+                List.of("Franck", "Fr", 12L, 9D, true, "01/01/1989")),
             List.of(
                 new Structured.Component("name", String.class, Dataset.Role.MEASURE),
                 new Structured.Component("country", String.class, Dataset.Role.IDENTIFIER),
                 new Structured.Component("l", Long.class, Dataset.Role.MEASURE),
                 new Structured.Component("dou", Double.class, Dataset.Role.MEASURE),
                 new Structured.Component("boo", Boolean.class, Dataset.Role.MEASURE),
-                new Structured.Component("d", String.class, Dataset.Role.MEASURE)
-                // ,
-                // new Structured.Component("dur", String.class, Dataset.Role.MEASURE),
-                // new Structured.Component("tp", String.class, Dataset.Role.MEASURE)
-                ));
+                new Structured.Component("d", String.class, Dataset.Role.MEASURE)));
 
     engine.put("ds", ds);
     engine.eval(
-        "res := ds[calc d := cast(d, date, \"dd/MM/yyyy\")"
-            +
-            // ", "
-            // + "             dur := cast(dur, string), "
-            // + "             tp := cast(tp, string)" +
-            "]"
+        "res := ds[calc d := cast(d, date, \"dd/MM/yyyy\")]"
             + "[aggr "
             + "minName := min(name),"
             + "maxName := max(name),"
@@ -342,19 +287,9 @@ public class AggregateTest {
             + "maxBoo := max(boo),"
             + "minD := min(d),"
             + "maxD := max(d)"
-            // + ","
-            // + "minDur := min(dur),"
-            // + "maxDur := max(dur),"
-            // + "minTp := min(tp),"
-            // + "maxTp := max(tp)"
             + " group by country]"
             + " [calc minD := cast(minD, string, \"dd/MM/yyyy\"),"
             + "       maxD := cast(maxD, string, \"dd/MM/yyyy\")"
-            // + ","
-            // + "       minDur := cast(minDur, string),"
-            // + "       maxDur := cast(maxDur, string),"
-            // + "       minTp := cast(minTp, string),"
-            // + "       maxTp := cast(maxTp, string)"
             + " ];");
     assertThat(engine.getContext().getAttribute("res")).isInstanceOf(Dataset.class);
     assertThat(((Dataset) engine.getContext().getAttribute("res")).getDataAsList())
@@ -370,20 +305,18 @@ public class AggregateTest {
                 true,
                 true,
                 "01/01/1990",
-                "01/01/1990"
-                // ,
-                // "2000-01-01/2000-12-31",
-                // "2000-01-01/2000-12-31",
-                // "2000M12",
-                // "2000M12"
-                ),
+                "01/01/1990"),
             List.of(
-                "Fr", "Franck", "Nico", 10L, 12L, 9D, 11D, false, true, "01/01/1989", "01/01/1991"
-                // ,
-                // "2000-01-01/2000-01-31",
-                // "2000-01-01/2000-03-31",
-                // "2000M11",
-                // "2010Q1"
-                ));
+                "Fr",
+                "Franck",
+                "Nico",
+                10L,
+                12L,
+                9D,
+                11D,
+                false,
+                true,
+                "01/01/1989",
+                "01/01/1991"));
   }
 }

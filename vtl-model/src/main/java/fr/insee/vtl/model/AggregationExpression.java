@@ -19,6 +19,9 @@ public class AggregationExpression
   private final Collector<Structured.DataPoint, ?, ?> aggregation;
   private final Class<?> type;
 
+  /** Optional input column for PE pushdown (e.g. Spark); null means use the output alias. */
+  private String sourceColumn;
+
   /**
    * Constructor taking a collector of data points and an intended type for the aggregation results.
    *
@@ -29,6 +32,23 @@ public class AggregationExpression
       Collector<Structured.DataPoint, ?, ?> aggregation, Class<?> type) {
     this.aggregation = aggregation;
     this.type = type;
+  }
+
+  /**
+   * Column to aggregate when the PE cannot evaluate the embedded collector (simple measure names).
+   * Empty for {@link #count()} or when the map key already is the source column.
+   */
+  public Optional<String> sourceColumn() {
+    return Optional.ofNullable(sourceColumn);
+  }
+
+  /**
+   * Sets the PE source-column hint and returns {@code this} (aggregations are not shared across
+   * plans).
+   */
+  public AggregationExpression withSourceColumn(String sourceColumn) {
+    this.sourceColumn = Objects.requireNonNull(sourceColumn, "sourceColumn");
+    return this;
   }
 
   /**
@@ -91,8 +111,9 @@ public class AggregationExpression
   /**
    * Returns an aggregation expression that sums an expression on data points.
    *
-   * <p>{@link Long} operands are summed as {@link Long} then promoted to {@link Double} (TCK /
-   * numeric aggregate convention). {@link Double} operands yield {@link Double} sums.
+   * <p>Result type matches the operand: {@link Long} (VTL INTEGER) stays {@link Long}; {@link
+   * Double} (VTL NUMBER) stays {@link Double}. See VTL 2.2 integer preservation for {@code sum} /
+   * {@code min} / {@code max} (sdmx-twg/vtl#708).
    *
    * @param expression The expression on data points.
    * @return The summing expression.
@@ -105,10 +126,7 @@ public class AggregationExpression
     }
     if (Long.class.equals(operandType)) {
       return new SumAggregationExpression(
-          expression,
-          Collectors.mapping(
-              value -> ((Long) value).doubleValue(), Collectors.summingDouble(v -> v)),
-          Double.class);
+          expression, Collectors.summingLong(value -> (Long) value), Long.class);
     }
     // Type asserted in visitor.
     throw new Error("unexpected type");
@@ -225,6 +243,47 @@ public class AggregationExpression
 
   public static class MinAggregationExpression extends AggregationExpression {
     public <T> MinAggregationExpression(
+        ResolvableExpression expression, Collector<Object, ?, T> collector, Class<T> type) {
+      super(expression, collector, type);
+    }
+  }
+
+  /**
+   * Min with nulls-first semantics for viral attribute aggregation (NULL prevails over values).
+   *
+   * <p>Distinct from measure {@link #min} so Spark can emit SQL that does not skip nulls.
+   */
+  public static AggregationExpression viralMin(ResolvableExpression expression) {
+    Class<?> type = expression.getType();
+    if (Long.class.equals(type)) {
+      return viralMinAggregation(expression, Long.class);
+    }
+    if (Double.class.equals(type)) {
+      return viralMinAggregation(expression, Double.class);
+    }
+    if (String.class.equals(type)) {
+      return viralMinAggregation(expression, String.class);
+    }
+    if (Boolean.class.equals(type)) {
+      return viralMinAggregation(expression, Boolean.class);
+    }
+    if (Instant.class.equals(type)) {
+      return viralMinAggregation(expression, Instant.class);
+    }
+    throw new Error("unexpected type");
+  }
+
+  private static <T extends Comparable<? super T>> AggregationExpression viralMinAggregation(
+      ResolvableExpression expression, Class<T> type) {
+    Comparator<T> comparator = Comparator.nullsFirst(Comparator.naturalOrder());
+    Collector<Object, ?, T> collector =
+        Collectors.collectingAndThen(
+            Collectors.mapping(type::cast, Collectors.minBy(comparator)), opt -> opt.orElse(null));
+    return new ViralMinAggregationExpression(expression, collector, type);
+  }
+
+  public static class ViralMinAggregationExpression extends MinAggregationExpression {
+    public <T> ViralMinAggregationExpression(
         ResolvableExpression expression, Collector<Object, ?, T> collector, Class<T> type) {
       super(expression, collector, type);
     }

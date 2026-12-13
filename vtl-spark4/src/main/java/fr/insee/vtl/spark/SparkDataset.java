@@ -4,6 +4,7 @@ import static org.apache.spark.sql.types.DataTypes.*;
 
 import fr.insee.vtl.model.Dataset;
 import fr.insee.vtl.model.Structured;
+import fr.insee.vtl.model.time.SdmxTimePeriods;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -303,28 +304,35 @@ public class SparkDataset implements Dataset {
       if (v instanceof java.sql.Timestamp ts) {
         return ts.toInstant();
       }
-      return v;
-    }
-    if (v instanceof String s) {
-      if (Interval.class.equals(type)) {
+      if (v instanceof String s) {
         try {
-          return Interval.parse(s);
+          return Instant.parse(s);
+        } catch (RuntimeException ignored) {
+          // fall through
+        }
+        try {
+          return LocalDate.parse(s).atStartOfDay().toInstant(java.time.ZoneOffset.UTC);
         } catch (RuntimeException ignored) {
           return s;
         }
       }
+      return v;
+    }
+    if (v instanceof String s) {
+      if (Interval.class.equals(type)) {
+        Interval parsed = SdmxTimePeriods.tryParse(s);
+        return parsed != null ? parsed : s;
+      }
       if (PeriodDuration.class.equals(type)) {
-        try {
-          return PeriodDuration.parse(s);
-        } catch (RuntimeException ignored) {
-          return s;
-        }
+        PeriodDuration parsed = SdmxTimePeriods.tryParseDuration(s);
+        return parsed != null ? parsed : s;
       }
       if (OffsetDateTime.class.equals(type)) {
         try {
           return OffsetDateTime.parse(s);
         } catch (RuntimeException ignored) {
-          return s;
+          Interval period = SdmxTimePeriods.tryParse(s);
+          return period != null ? period : s;
         }
       }
     }

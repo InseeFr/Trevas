@@ -9,7 +9,7 @@ import fr.insee.vtl.model.Structured;
 import fr.insee.vtl.sdmx.SDMXVTLWorkflow;
 import fr.insee.vtl.sdmx.TrevasSDMXUtils;
 import fr.insee.vtl.spark.SparkDataset;
-import io.sdmx.api.io.ReadableDataLocation;
+import io.sdmx.api.io.IReadableDataLocation;
 import io.sdmx.utils.core.io.ReadableDataLocationTmp;
 import java.util.Map;
 import javax.script.ScriptContext;
@@ -194,7 +194,7 @@ public class BPETest {
 
     // Step 8
     engine.eval(
-        "BPE_CENSUS_NUTS3_2021 <- inner_join(GENERAL_PRACT_NUTS3_2021, CENSUS_NUTS3_2021 using nuts3)\n"
+        "BPE_CENSUS_NUTS3_2021 <- inner_join(GENERAL_PRACT_NUTS3_2021, CENSUS_NUTS3_2021 using nuts3, TIME_PERIOD)\n"
             + "[calc pract_per_10000_inhabitants := nb / pop * 10000]\n"
             + "[drop nb, pop];");
 
@@ -239,7 +239,8 @@ public class BPETest {
                 .csv("src/test/resources/LEGAL_POP_NUTS3.csv"),
             censusStructure);
     Map<String, Dataset> inputs = Map.of("BPE_DETAIL_VTL", bpeDetailDs, "LEGAL_POP", censusNuts);
-    ReadableDataLocation rdl = new ReadableDataLocationTmp("src/test/resources/DSD_BPE_CENSUS.xml");
+    IReadableDataLocation rdl =
+        new ReadableDataLocationTmp("src/test/resources/DSD_BPE_CENSUS.xml");
     SDMXVTLWorkflow sdmxVtlWorkflow = new SDMXVTLWorkflow(engine, rdl, inputs);
     Map<String, PersistentDataset> bindings = sdmxVtlWorkflow.run();
     assertThat(bindings.size()).isEqualTo(3);

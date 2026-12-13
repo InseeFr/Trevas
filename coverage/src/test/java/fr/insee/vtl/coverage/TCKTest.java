@@ -4,11 +4,13 @@ import fr.insee.vtl.coverage.model.Folder;
 import fr.insee.vtl.coverage.model.Test;
 import fr.insee.vtl.coverage.tck.TckCaseExecutor;
 import fr.insee.vtl.coverage.tck.TckFolders;
+import fr.insee.vtl.coverage.tck.TckKnownFixtureGaps;
 import fr.insee.vtl.coverage.tck.TckLeafCase;
 import fr.insee.vtl.coverage.tck.TckScriptText;
 import fr.insee.vtl.coverage.tck.TckSparkScriptEngines;
 import java.io.InputStream;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.apache.spark.sql.SparkSession;
@@ -42,6 +44,10 @@ class TCKTest {
   @ParameterizedTest(name = "{0}")
   @MethodSource("leafCases")
   void tckCase(TckCase c) throws Exception {
+    Optional<String> fixtureGap = TckKnownFixtureGaps.skipReason(c.displayPath());
+    Assumptions.assumeTrue(
+        fixtureGap.isEmpty(),
+        () -> "[" + c.displayPath() + "] known TCK fixture gap: " + fixtureGap.orElse(""));
     try {
       executor.run(c.payload(), c.displayPath());
       logCaseOutcome(c, true);

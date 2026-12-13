@@ -8,7 +8,9 @@ import fr.insee.vtl.model.InMemoryDataset;
 import fr.insee.vtl.model.Structured;
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import javax.script.ScriptContext;
 import javax.script.ScriptEngine;
 import javax.script.ScriptEngineManager;
@@ -152,7 +154,7 @@ public class JoinTest {
         new InMemoryDataset(
             List.of(
                 new Structured.Component("id", String.class, Dataset.Role.IDENTIFIER),
-                new Structured.Component("m1", Long.class, Dataset.Role.MEASURE)),
+                new Structured.Component("m2", Long.class, Dataset.Role.MEASURE)),
             Arrays.asList("a", 4L),
             Arrays.asList("b", 5L),
             Arrays.asList("c", 6L));
@@ -161,7 +163,7 @@ public class JoinTest {
         new InMemoryDataset(
             List.of(
                 new Structured.Component("id", String.class, Dataset.Role.IDENTIFIER),
-                new Structured.Component("m1", Long.class, Dataset.Role.MEASURE)),
+                new Structured.Component("m3", Long.class, Dataset.Role.MEASURE)),
             Arrays.asList("a", 7L),
             Arrays.asList("d", 8L));
 
@@ -176,14 +178,25 @@ public class JoinTest {
     assertThat(result.getDataStructure().values())
         .containsExactlyInAnyOrder(
             new Structured.Component("id", String.class, Dataset.Role.IDENTIFIER),
-            new Structured.Component("m1", Long.class, Dataset.Role.MEASURE));
+            new Structured.Component("m1", Long.class, Dataset.Role.MEASURE),
+            new Structured.Component("m2", Long.class, Dataset.Role.MEASURE),
+            new Structured.Component("m3", Long.class, Dataset.Role.MEASURE));
 
-    assertThat(result.getDataAsList())
+    assertThat(result.getDataAsMap())
         .containsExactlyInAnyOrder(
-            Arrays.asList("d", 8L),
-            Arrays.asList("c", null),
-            Arrays.asList("b", null),
-            Arrays.asList("a", 7L));
+            row("a", null, 4L, 7L),
+            row("b", 1L, 5L, null),
+            row("c", 2L, 6L, null),
+            row("d", 3L, null, 8L));
+  }
+
+  private static Map<String, Object> row(String id, Long m1, Long m2, Long m3) {
+    Map<String, Object> map = new HashMap<>();
+    map.put("id", id);
+    map.put("m1", m1);
+    map.put("m2", m2);
+    map.put("m3", m3);
+    return map;
   }
 
   @Test

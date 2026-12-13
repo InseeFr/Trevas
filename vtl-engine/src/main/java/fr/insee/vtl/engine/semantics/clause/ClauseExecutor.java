@@ -228,8 +228,8 @@ public final class ClauseExecutor {
       DatasetExpression dataset,
       VtlParser.PivotOrUnpivotClauseContext ctx,
       ProcessingEngine engine) {
-    if (ctx.op.equals(ctx.UNPIVOT())) {
-      throw new UnsupportedOperationException("unpivot is not supported");
+    if (ctx.op.getType() == VtlParser.UNPIVOT) {
+      return UnpivotClauseExecutor.execute(dataset, ctx);
     }
     String id = ctx.id_.getText();
     if (!dataset.getIdentifierNames().contains(id)) {

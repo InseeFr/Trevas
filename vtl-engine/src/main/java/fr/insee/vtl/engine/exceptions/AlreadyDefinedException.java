@@ -4,6 +4,7 @@ import fr.insee.vtl.model.Positioned;
 import fr.insee.vtl.model.exceptions.VtlScriptException;
 import java.util.Optional;
 
+/** Thrown when a VTL identifier is defined more than once in the same scope. */
 public class AlreadyDefinedException extends VtlScriptException {
 
   private static String format(Positioned identifier, Optional<Positioned> container) {
