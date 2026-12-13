@@ -2,11 +2,39 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
     <id>https://trevas.info/Trevas/fr/blog</id>
     <title>Trevas Blog</title>
-    <updated>2026-05-28T00:00:00.000Z</updated>
+    <updated>2026-12-13T00:00:00.000Z</updated>
     <generator>https://github.com/jpmonette/feed</generator>
     <link rel="alternate" href="https://trevas.info/Trevas/fr/blog"/>
     <subtitle>Trevas Blog</subtitle>
     <icon>https://trevas.info/Trevas/fr/img/favicon.ico</icon>
+    <entry>
+        <title type="html"><![CDATA[Couverture VTL 2.1 quasi complète dans Trevas]]></title>
+        <id>https://trevas.info/Trevas/fr/blog/trevas-vtl-21-near-complete</id>
+        <link href="https://trevas.info/Trevas/fr/blog/trevas-vtl-21-near-complete"/>
+        <updated>2026-12-13T00:00:00.000Z</updated>
+        <summary type="html"><![CDATA[Trevas offre désormais un support quasi complet de la spécification officielle SDMX VTL 2.1.]]></summary>
+        <content type="html"><![CDATA[<p><strong>Trevas offre désormais un support quasi complet de la spécification officielle SDMX VTL 2.1.</strong></p>
+<p>Trevas <strong>2.8.0</strong> respecte pleinement la <strong>grammaire officielle VTL 2.1</strong> et est <strong>branché sur le TCK officiel</strong> livré avec cette grammaire. Statisticiens et ingénieurs peuvent exécuter l’essentiel du VTL 2.1 sur le moteur in-memory et sur Apache Spark - mesuré avec comme suite de tests les exemples que la spécification.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="en-un-coup-dœil">En un coup d’œil<a href="https://trevas.info/Trevas/fr/blog/trevas-vtl-21-near-complete#en-un-coup-d%C5%93il" class="hash-link" aria-label="Lien direct vers le titre" title="Lien direct vers le titre" translate="no">​</a></h2>
+<table><thead><tr><th>Signal</th><th>Statut</th></tr></thead><tbody><tr><td>Grammaire</td><td><strong>SDMX VTL 2.1 officielle</strong></td></tr><tr><td>TCK officiel</td><td><strong>Branché / intégré</strong> sur la suite de référence de la grammaire</td></tr><tr><td>Support de la spec</td><td><strong>Quasi complet</strong></td></tr><tr><td>Tables d’opérateurs</td><td><strong>~99 %</strong> avec support - <strong>~89 %</strong> entièrement couverts sur les types applicables</td></tr><tr><td>Résultats TCK (Spark)</td><td><strong>178 / 183</strong> réussis - <strong>5</strong> skips connus (fixtures) - <strong>0</strong> échec</td></tr><tr><td>Gaps produit restants</td><td><code>eval</code> externe - <code>pivot</code> in-memory</td></tr><tr><td>Modes d’exécution</td><td>In-memory - Spark 3 - Spark 4</td></tr></tbody></table>
+<p>En résumé, si vos scripts sont en VTL 2.1 (joins, clauses, agrégation, analytiques, validation, temps, hiérarchies, UDO...), Trevas est prêt pour un usage en production - et on le prouve avec la grammaire <strong>et</strong> le TCK <strong>officiels</strong>.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="pour-aller-plus-loin">Pour aller plus loin<a href="https://trevas.info/Trevas/fr/blog/trevas-vtl-21-near-complete#pour-aller-plus-loin" class="hash-link" aria-label="Lien direct vers le titre" title="Lien direct vers le titre" translate="no">​</a></h2>
+<ul>
+<li class="">
+<a href="https://trevas.info/Trevas/fr/user-guide/coverage">Couverture des opérateurs VTL</a>
+</li>
+<li class="">
+<a href="https://trevas.info/Trevas/fr/releases/2.x.x">Notes de version 2.x</a>
+</li>
+<li class="">Manuels SDMX officiels : <a href="https://sdmx.org/wp-content/uploads/VTL-2.1-User-Manual.pdf" target="_blank" rel="noopener noreferrer" class="">User Manual</a> - <a href="https://sdmx.org/wp-content/uploads/VTL-2.1-Reference-Manual.pdf" target="_blank" rel="noopener noreferrer" class="">Reference Manual</a></li>
+</ul>
+<p>Écrivez en VTL 2.1. Exécutez avec Trevas.</p>]]></content>
+        <author>
+            <name>Nicolas Laval</name>
+        </author>
+        <category label="Trevas" term="Trevas"/>
+        <category label="VTL 2.1" term="VTL 2.1"/>
+    </entry>
     <entry>
         <title type="html"><![CDATA[Spark 4 dans Trevas]]></title>
         <id>https://trevas.info/Trevas/fr/blog/trevas-spark4</id>

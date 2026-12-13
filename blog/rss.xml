@@ -4,10 +4,35 @@
         <title>Trevas Blog</title>
         <link>https://trevas.info/Trevas/blog</link>
         <description>Trevas Blog</description>
-        <lastBuildDate>Thu, 28 May 2026 00:00:00 GMT</lastBuildDate>
+        <lastBuildDate>Sun, 13 Dec 2026 00:00:00 GMT</lastBuildDate>
         <docs>https://validator.w3.org/feed/docs/rss2.html</docs>
         <generator>https://github.com/jpmonette/feed</generator>
         <language>en</language>
+        <item>
+            <title><![CDATA[Near-complete VTL 2.1 coverage in Trevas]]></title>
+            <link>https://trevas.info/Trevas/blog/trevas-vtl-21-near-complete</link>
+            <guid>https://trevas.info/Trevas/blog/trevas-vtl-21-near-complete</guid>
+            <pubDate>Sun, 13 Dec 2026 00:00:00 GMT</pubDate>
+            <description><![CDATA[Trevas now delivers near-complete support for the official SDMX VTL 2.1 specification.]]></description>
+            <content:encoded><![CDATA[<p><strong>Trevas now delivers near-complete support for the official SDMX VTL 2.1 specification.</strong></p>
+<p>Trevas <strong>2.8.0</strong> fully conforms to the <strong>official VTL 2.1 grammar</strong> and is <strong>wired to the official TCK</strong> that ships with that grammar. Statisticians and engineers can run the bulk of VTL 2.1 on the in-memory engine and on Apache Spark - measured against the same reference suite as the specification, not a private fork of tests.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="at-a-glance">At a glance<a href="https://trevas.info/Trevas/blog/trevas-vtl-21-near-complete#at-a-glance" class="hash-link" aria-label="Direct link to heading" title="Direct link to heading" translate="no">​</a></h2>
+<table><thead><tr><th>Signal</th><th>Status</th></tr></thead><tbody><tr><td>Grammar</td><td><strong>Official SDMX VTL 2.1</strong></td></tr><tr><td>Official TCK</td><td><strong>Branched / integrated</strong> against the grammar reference suite</td></tr><tr><td>Spec support</td><td><strong>Near-complete</strong></td></tr><tr><td>Operator tables</td><td><strong>~99%</strong> with support - <strong>~89%</strong> fully covered across applicable types</td></tr><tr><td>TCK results (Spark)</td><td><strong>178 / 183</strong> passed - <strong>5</strong> known fixture skips - <strong>0</strong> failures</td></tr><tr><td>Remaining product gaps</td><td>External <code>eval</code> - in-memory <code>pivot</code></td></tr><tr><td>Execution modes</td><td>In-memory - Spark 3 - Spark 4</td></tr></tbody></table>
+<p>In short, if your scripts stay within mainstream VTL 2.1 (joins, clauses, aggregation, analytics, validation, time, hierarchies, UDOs...), Trevas is ready for production use - and we prove it with the <strong>official</strong> grammar and TCK.</p>
+<h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="explore-further">Explore further<a href="https://trevas.info/Trevas/blog/trevas-vtl-21-near-complete#explore-further" class="hash-link" aria-label="Direct link to heading" title="Direct link to heading" translate="no">​</a></h2>
+<ul>
+<li class="">
+<a href="https://trevas.info/Trevas/user-guide/coverage">VTL operator coverage</a>
+</li>
+<li class="">
+<a href="https://trevas.info/Trevas/releases/2.x.x">2.x release notes</a>
+</li>
+<li class="">Official SDMX manuals: <a href="https://sdmx.org/wp-content/uploads/VTL-2.1-User-Manual.pdf" target="_blank" rel="noopener noreferrer" class="">User Manual</a> - <a href="https://sdmx.org/wp-content/uploads/VTL-2.1-Reference-Manual.pdf" target="_blank" rel="noopener noreferrer" class="">Reference Manual</a></li>
+</ul>
+<p>Build with VTL 2.1. Ship with Trevas.</p>]]></content:encoded>
+            <category>Trevas</category>
+            <category>VTL 2.1</category>
+        </item>
         <item>
             <title><![CDATA[Spark 4 in Trevas]]></title>
             <link>https://trevas.info/Trevas/blog/trevas-spark4</link>
