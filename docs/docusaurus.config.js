@@ -37,6 +37,7 @@ module.exports = {
 			onBrokenMarkdownLinks: 'warn',
 		},
 	},
+	clientModules: [require.resolve('./src/clientModules/monacoEnvironment.js')],
 	themes: ['@docusaurus/theme-mermaid'],
 	themeConfig:
 		/** @type {import('@docusaurus/preset-classic').ThemeConfig} */
@@ -163,6 +164,24 @@ module.exports = {
 			},
 		],
 		'docusaurus-node-polyfills',
+		// monaco-editor ≥0.52 maps `require("monaco-editor")` to the AMD min build.
+		// antlr-editor ships CJS, so webpack would pull AMD and AntlrEditor never mounts.
+		// Alias exact `monaco-editor` to the ESM API (subpaths like CSS stay untouched).
+		() => ({
+			name: 'monaco-esm-alias',
+			configureWebpack() {
+				return {
+					resolve: {
+						alias: {
+							'monaco-editor$': path.resolve(
+								__dirname,
+								'node_modules/monaco-editor/esm/vs/editor/editor.main.js'
+							),
+						},
+					},
+				};
+			},
+		}),
 	],
 	// GHA
 	projectName: 'inseefr.github.io',
