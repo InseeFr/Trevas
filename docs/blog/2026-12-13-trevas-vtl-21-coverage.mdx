@@ -9,31 +9,34 @@ tags: [Trevas, 'VTL 2.1']
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import Link from '@theme/Link';
 
-**Trevas now delivers near-complete support for the official SDMX VTL 2.1 specification.**
+**Trevas now offers near-complete support for the official SDMx VTL 2.1 specification.**
 
-Trevas **2.8.0** fully conforms to the **official VTL 2.1 grammar** and is **wired to the official TCK** that ships with that grammar. Statisticians and engineers can run the bulk of VTL 2.1 on the in-memory engine and on Apache Spark - measured against the same reference suite as the specification, not a private fork of tests.
+Trevas **2.8.0** fully complies with the **official VTL 2.1 grammar** and is **integrated with the official TCK** (Technology Compatibility Kit) provided alongside that grammar.
+
+Users can execute the vast majority of VTL 2.1 on an in-memory engine as well as on Apache Spark (versions 3 and 4).
 
 ## At a glance
 
-| Signal                 | Status                                                                 |
-| ---------------------- | ---------------------------------------------------------------------- |
-| Grammar                | **Official SDMX VTL 2.1**                                              |
-| Official TCK           | **Branched / integrated** against the grammar reference suite          |
-| Spec support           | **Near-complete**                                                      |
-| Operator tables        | **~99%** with support - **~89%** fully covered across applicable types |
-| TCK results (Spark)    | **178 / 183** passed - **5** known fixture skips - **0** failures      |
-| Remaining product gaps | External `eval` - in-memory `pivot`                                    |
-| Execution modes        | In-memory - Spark 3 - Spark 4                                          |
+| Metric              | Status                                                                    |
+| ------------------- | ------------------------------------------------------------------------- |
+| Grammar             | **Official SDMx VTL 2.1**                                                 |
+| Official TCK        | **Integrated** with the grammar’s reference test suite                    |
+| Spec support        | **Near-complete**                                                         |
+| Operators           | **~99%** supported – **~89%** fully covered for all applicable data types |
+| TCK results (Spark) | **178 / 183** passed – **5** known skips (fixtures) – **0** failures      |
+| Unsupported         | External `eval` – In-memory `pivot`                                       |
 
-In short, if your scripts stay within mainstream VTL 2.1 (joins, clauses, aggregation, analytics, validation, time, hierarchies, UDOs...), Trevas is ready for production use - and we prove it with the **official** grammar and TCK.
+In short, if your scripts are written in VTL 2.1 (joins, clauses, aggregation, analytics, validation, temporal operators, hierarchies, UDOs (User-Defined Operators)...), Trevas is ready for production use.
 
-## Explore further
+## Further reading
 
 - <Link
   	label="VTL operator coverage"
   	href={useBaseUrl('/user-guide/coverage')}
   />
 - <Link label="2.x release notes" href={useBaseUrl('/releases/2.x.x')} />
-- Official SDMX manuals: [User Manual](https://sdmx.org/wp-content/uploads/VTL-2.1-User-Manual.pdf) - [Reference Manual](https://sdmx.org/wp-content/uploads/VTL-2.1-Reference-Manual.pdf)
+- Official SDMx manuals:
+  - [User Manual](https://sdmx.org/wp-content/uploads/VTL-2.1-User-Manual.pdf)
+  - [Reference Manual](https://sdmx.org/wp-content/uploads/VTL-2.1-Reference-Manual.pdf)
 
-Build with VTL 2.1. Ship with Trevas.
+Write in VTL 2.1. Execute with Trevas.
